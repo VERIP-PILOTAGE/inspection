@@ -21,7 +21,7 @@ header h1{font-size:19px;margin:0;font-weight:700;letter-spacing:.3px}
 header .sub{font-size:13px;opacity:.9;margin-top:4px;display:flex;gap:10px;flex-wrap:wrap}
 .pill{display:inline-block;border-radius:20px;padding:3px 10px;font-size:13px;font-weight:700}
 .on{background:#4F9A00}.off{background:var(--orange)}
-main{padding:14px 14px calc(env(safe-area-inset-bottom) + 90px);max-width:760px;margin:0 auto}
+main{padding:14px 14px calc(env(safe-area-inset-bottom) + 150px);max-width:760px;margin:0 auto}
 .card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .card h2{font-size:17px;margin:0 0 8px;color:var(--marine)}
 .big{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;border:0;border-radius:14px;padding:12px 16px;margin:0 0 10px;font-size:19px;font-weight:700;color:#fff;background:var(--bleu);text-align:left;font-family:inherit}
@@ -70,13 +70,20 @@ table.fin th{background:var(--marine);color:#fff}table.fin .n{text-align:right;w
 .indicatif{background:#FFF8E1;border:1.5px solid var(--or);border-radius:10px;padding:10px;font-size:14px;font-weight:700;color:#6b5200;margin-bottom:12px}
 .sans-argent .argent{display:none!important}
 .cat-prioritaire{border-left:6px solid #EE0000}.cat-recommande{border-left:6px solid #E07A1F}.cat-preventif{border-left:6px solid #2871BA}
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:12;background:#fff;border-top:1px solid #c3cad6;display:flex;padding:4px 2px calc(env(safe-area-inset-bottom) + 4px);box-shadow:0 -2px 10px rgba(0,0,0,.08)}
+#nav button{flex:1;border:0;background:none;font-family:inherit;font-size:11px;color:#5b6475;padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:2px}
+#nav button span{font-size:22px}#nav button.act{color:var(--bleu);font-weight:700}
+.etape{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--gris)}.etape:last-child{border-bottom:0}
+.etape .n{width:30px;height:30px;border-radius:50%;background:var(--marine);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.etape .t{flex:1;font-size:15px}.etape button{flex:none}
+.ph .x{position:absolute;right:3px;top:3px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(238,0,0,.9);color:#fff;font-size:16px;font-weight:700;line-height:30px;padding:0}
 footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
 </style>
 </head>
 <body>
 <header>
   <div class="l1">
-    <button class="back hidden" id="btnBack" onclick="go('missions')">‹ Missions</button>
+    <button class="back hidden" id="btnBack" onclick="retour()">‹ Retour</button>
     <h1 id="titre">VERIP Inspection</h1>
     <span class="pill" id="net">…</span>
   </div>
@@ -103,7 +110,7 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
     <p class="muted" id="liaisonInfo"></p>
   </div>
   <div class="warn" id="pilotageInfo">Liaison avec VERIP PILOTAGE : <b>pas encore activée</b>. Les données restent sur cet appareil (voyant gris) jusqu'à son activation.</div>
-  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.5</footer>
+  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.6</footer>
 </section>
 
 <!-- ============ NOUVELLE ============ -->
@@ -129,6 +136,7 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
   <div class="card">
     <h2 id="iTitre"></h2>
     <div class="muted" id="iInfo"></div>
+    <div class="row" style="margin-top:8px"><button class="chip" onclick="go('infos')">✏️ Modifier les informations</button><button class="chip" onclick="go('rapport')">✅ Étapes du rapport</button></div>
     <div class="muted" style="margin-top:8px">Rapport en construction</div>
     <div class="jauge"><div id="iJauge" style="width:0"></div></div>
   </div>
@@ -139,8 +147,10 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
   <button class="big gris" onclick="go('plans')"><span class="ic">🗺️</span>PLANS ET REPÈRES</button>
   <button class="big gris" onclick="go('photos')"><span class="ic">🖼️</span>TOUTES LES PHOTOS</button>
   <button class="big gris" onclick="go('estim')"><span class="ic">🛠️</span>PRÉCONISATIONS ET ESTIMATION</button>
+  <button class="big gris" onclick="choisirPhotos('seule')"><span class="ic">🖼️</span>AJOUTER DEPUIS MES PHOTOS</button>
   <input type="file" id="fPhoto" accept="image/*" capture="environment" class="hidden">
-  <div class="card"><h2>Saisies de cette inspection</h2><div id="listeItems" class="muted">Rien pour l'instant.</div></div>
+  <input type="file" id="fLib" accept="image/*" multiple class="hidden">
+  <div class="card"><h2>Saisies de cette inspection</h2><p class="muted">Touchez une saisie pour la modifier.</p><div id="listeItems" class="muted">Rien pour l'instant.</div></div>
   <button class="big marine" onclick="exporter()"><span class="ic">📤</span>EXPORTER / ENVOYER AU BUREAU</button>
   <button class="big vert" onclick="terminer()"><span class="ic">✅</span>TERMINER MON INSPECTION</button>
 </section>
@@ -158,7 +168,7 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
     </div>
     <label>Gravité</label><div class="chips" id="dGrav"></div>
     <label>4. Photos</label>
-    <button class="big gris" onclick="photoPour('d')"><span class="ic">📸</span>AJOUTER UNE PHOTO</button>
+    <div class="row"><button class="big gris" onclick="photoPour('d')"><span class="ic">📸</span>PRENDRE</button><button class="big gris" onclick="choisirPhotos('d')"><span class="ic">🖼️</span>MES PHOTOS</button></div>
     <div class="thumbs" id="dThumbs"></div>
     <label>Observation (modifiable)</label><textarea id="dObs"></textarea>
     <label>Préconisation (modifiable)</label><textarea id="dPreco"></textarea>
@@ -176,7 +186,7 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
     <textarea id="sComp" placeholder="ex. gravillons 5 cm / bicouche élastomère / isolant PSE 60 mm / pare-vapeur / dalle béton"></textarea>
     <label>Humidité de l'isolant</label><div class="chips" id="sHum"></div>
     <label>Photos</label>
-    <button class="big gris" onclick="photoPour('s')"><span class="ic">📸</span>AJOUTER UNE PHOTO</button>
+    <div class="row"><button class="big gris" onclick="photoPour('s')"><span class="ic">📸</span>PRENDRE</button><button class="big gris" onclick="choisirPhotos('s')"><span class="ic">🖼️</span>MES PHOTOS</button></div>
     <div class="thumbs" id="sThumbs"></div>
     <label>Résultat / remarques</label><textarea id="sRes"></textarea>
   </div>
@@ -192,7 +202,7 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
     <textarea id="oBrut" placeholder="Votre dictée…"></textarea>
     <button class="big gris" onclick="reformuler()"><span class="ic">✍️</span>METTRE EN TEXTE PROFESSIONNEL</button>
     <label>Texte du rapport (modifiable)</label><textarea id="oPro"></textarea>
-    <button class="big gris" onclick="photoPour('o')"><span class="ic">📸</span>AJOUTER UNE PHOTO</button>
+    <div class="row"><button class="big gris" onclick="photoPour('o')"><span class="ic">📸</span>PRENDRE</button><button class="big gris" onclick="choisirPhotos('o')"><span class="ic">🖼️</span>MES PHOTOS</button></div>
     <div class="thumbs" id="oThumbs"></div>
   </div>
   <button class="big vert" onclick="enregObs()"><span class="ic">💾</span>ENREGISTRER</button>
@@ -281,14 +291,33 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
   <button class="big marine" onclick="go('inspection')"><span class="ic">‹</span>RETOUR À L'INSPECTION</button>
 </section>
 
+<section id="s-rapport" class="hidden">
+  <div class="card"><h2>Étapes du rapport</h2><p class="muted">Touchez une étape pour y aller directement, dans l'ordre que vous voulez.</p><div id="etapes"></div></div>
+  <div class="card"><h2>Contrôle avant de terminer</h2><div id="controles"></div></div>
+  <button class="big marine" onclick="exporter()"><span class="ic">📤</span>EXPORTER / ENVOYER AU BUREAU</button>
+  <button class="big vert" onclick="terminer()"><span class="ic">✅</span>TERMINER MON INSPECTION</button>
+  <button class="big gris" id="btnRouvrir" onclick="rouvrir()"><span class="ic">🔓</span>ROUVRIR L'INSPECTION</button>
+</section>
+
+<section id="s-infos" class="hidden">
+  <div class="card"><h2>Informations de la mission</h2>
+    <label>Donneur d'ordre</label><input id="iClient">
+    <label>Site / copropriété</label><input id="iSite">
+    <label>Adresse</label><input id="iAdr">
+    <label>Type de toiture</label><div class="chips" id="iType"></div>
+    <label>Protection</label><div class="chips" id="iProt"></div>
+  </div>
+  <button class="big vert" onclick="enregInfos()"><span class="ic">💾</span>ENREGISTRER</button>
+</section>
+
 <section id="s-photos" class="hidden">
   <div class="card">
     <h2>Photographies de la mission</h2>
-    <p class="muted">Touchez une photo pour l'annoter. Filtrer par repère :</p>
+    <p class="muted">Touchez une photo pour l'annoter ou la légender, ✕ pour la supprimer. Filtrer par repère :</p>
     <div class="chips" id="phFiltre"></div>
     <div class="thumbs" id="phListe" style="margin-top:12px"></div>
   </div>
-  <button class="big gris" onclick="document.getElementById('fMulti').click()"><span class="ic">📥</span>IMPORTER DES PHOTOS (plusieurs)</button>
+  <button class="big gris" onclick="document.getElementById('fMulti').click()"><span class="ic">🖼️</span>IMPORTER DEPUIS MES PHOTOS (plusieurs)</button>
   <input type="file" id="fMulti" accept="image/*" multiple class="hidden">
   <button class="big marine" onclick="go('inspection')"><span class="ic">‹</span>RETOUR À L'INSPECTION</button>
 </section>
@@ -304,9 +333,18 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
   </div>
   <button class="big vert" onclick="enregAnnot()"><span class="ic">💾</span>ENREGISTRER</button>
   <button class="big rouge" onclick="go(retourAnnot)"><span class="ic">✖</span>ANNULER</button>
+  <button class="big rouge" onclick="supprimerPhoto(annId,()=>go(retourAnnot))"><span class="ic">🗑</span>SUPPRIMER CETTE PHOTO</button>
 </section>
 </main>
 
+<nav id="nav" class="hidden">
+  <button onclick="go('missions')" data-e="missions"><span>🏠</span>Accueil</button>
+  <button onclick="go('inspection')" data-e="inspection"><span>📋</span>Inspection</button>
+  <button onclick="go('plans')" data-e="plans"><span>🗺️</span>Plans</button>
+  <button onclick="go('photos')" data-e="photos"><span>🖼️</span>Photos</button>
+  <button onclick="go('estim')" data-e="estim"><span>🛠️</span>Travaux</button>
+  <button onclick="go('rapport')" data-e="rapport"><span>✅</span>Rapport</button>
+</nav>
 <div class="sheet hidden" id="sheet"></div>
 <div class="toast" id="toast"><span id="toastTxt"></span><button id="toastBtn">ANNULER</button></div>
 
@@ -381,10 +419,17 @@ const PRECO={"Obstruction":"Un curage de l'évacuation et la mise en place d'une
 const GRAV=['Mineur','À surveiller','Urgent'];
 
 /* ================= Navigation ================= */
-let mission=null, brouillon=null;
-async function go(s){document.querySelectorAll('main>section').forEach(x=>x.classList.add('hidden'));$('s-'+s).classList.remove('hidden');
+let mission=null, brouillon=null, ecran='missions', pile=[];
+const PARENT={nouvelle:'missions',inspection:'missions',defaut:'inspection',sondage:'inspection',obs:'inspection',plans:'inspection',photos:'inspection',estim:'inspection',annot:'inspection'};
+/* Retour à l'écran précédent : rien n'est perdu, la saisie en cours reste enregistrée */
+async function retour(){if(brouillon&&['defaut','sondage','obs'].includes(ecran))await sauverBrouillon();
+  let prec=pile.pop();while(prec&&prec===ecran)prec=pile.pop();await go(prec||PARENT[ecran]||'missions',true);}
+async function go(s,enArriere){if(!enArriere&&ecran&&ecran!==s&&ecran!=='nouvelle'){pile.push(ecran);if(pile.length>30)pile.shift();}if(s==='missions')pile=[];ecran=s;document.querySelectorAll('main>section').forEach(x=>x.classList.add('hidden'));$('s-'+s).classList.remove('hidden');
   $('btnBack').classList.toggle('hidden',s==='missions');scrollTo(0,0);
   localStorage.setItem('verip-ecran',s);if(mission)localStorage.setItem('verip-mission',mission.id);
+  const nav=$('nav');nav.classList.toggle('hidden',!mission||['missions','nouvelle'].includes(s));
+  [...nav.children].forEach(b=>b.classList.toggle('act',b.dataset.e===s||(b.dataset.e==='inspection'&&['defaut','sondage','obs'].includes(s))));
+  if(s==='rapport')await renderRapport();if(s==='infos')renderInfos();
   if(s==='missions'){$('titre').textContent='VERIP Inspection';await renderMissions();renderLiaison();}
   if(s==='nouvelle'){remplirDonneurs();['nSite','nAdr','nClient'].forEach(i=>$(i).value='');majRef(true);}
   if(s==='inspection')await renderInspection();
@@ -458,7 +503,7 @@ async function renderInspection(){$('titre').textContent=mission.id;$('iTitre').
     const pc=[];for(const p of (i.photos||[]))pc.push(await codeOf(p));
     const lib={photo:'📸 Photo',defaut:'⚠️ Défaut',sondage:'🔍 Sondage',observation:'🎤 Observation'}[i.type];
     const det=i.type==='defaut'?`${esc(i.element)} → ${esc(i.desordre)}${i.localisation?' – '+esc(i.localisation):''}`:i.type==='sondage'?esc(i.localisation):i.type==='observation'?esc((i.texte||'').slice(0,90)):'';
-    html.push(`<div class="item">${img}<div class="t"><b>${lib}${i.code?' '+i.code:''}</b> <span class="muted">${hhmm(i.creeLe)}</span><br>${det}${pc.length?'<br><span class="muted">Photos '+pc.join(', ')+'</span>':''}<br><span class="dot d-gris"></span><span class="muted">Sur l'appareil</span></div><button class="chip" onclick="supprimer('${i.id}')">🗑</button></div>`);}
+    html.push(`<div class="item">${img}<div class="t" onclick="modifierItem('${i.id}')"><b>${lib}${i.code?' '+i.code:''}</b> <span class="muted">${hhmm(i.creeLe)}</span><br>${det}${pc.length?'<br><span class="muted">Photos '+pc.join(', ')+'</span>':''}<br><span class="dot d-gris"></span><span class="muted">Sur l'appareil</span></div><button class="chip" onclick="supprimer('${i.id}')">🗑</button></div>`);}
   $('listeItems').innerHTML=html.join('');}
 
 /* ---- Photos (compression comme le module fuite : JPEG 0,88, 2000 px max) ---- */
@@ -484,14 +529,30 @@ const PAD={P:3,D:3,S:3,EP:3,EQ:3,ZH:3,TR:3,Z:2,T:2};
 async function nouveauCode(t){mission.cpt=mission.cpt||{};mission.cpt[t]=(mission.cpt[t]||0)+1;await put('missions',mission);return t+String(mission.cpt[t]).padStart(PAD[t]||3,'0');}
 function prendrePhoto(){cibleP='seule';$('fPhoto').value='';$('fPhoto').click();}
 function photoPour(x){cibleP=x;$('fPhoto').value='';$('fPhoto').click();}
-$('fPhoto').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
+/* Photos : appareil photo OU photothèque / fichiers (iPhone, iPad, ordinateur), une ou plusieurs à la fois */
+$('fPhoto').addEventListener('change',async e=>{const f=e.target.files[0];if(f)await traiterPhoto(f);});
+$('fLib').addEventListener('change',async e=>{const fs=[...e.target.files];let n=0;for(const f of fs){await traiterPhoto(f,true);n++;if(fs.length>1)$('toastTxt').textContent='Ajout '+n+'/'+fs.length;}
+  if(fs.length>1)toast(fs.length+' photos ajoutées');});
+function choisirPhotos(x){cibleP=x;$('fLib').value='';$('fLib').click();}
+async function traiterPhoto(f,serie){
   const id=await stockerPhoto(f);
-  if(cibleP==='seule'){await put('items',{id:uid('IT'),missionId:mission.id,type:'photo',photos:[id],code:await codeOf(id),creeLe:now(),sync:'local'});await toucherMission();toast('Photo enregistrée');renderInspection();}
+  if(cibleP==='seule'){await put('items',{id:uid('IT'),missionId:mission.id,type:'photo',photos:[id],code:await codeOf(id),creeLe:now(),sync:'local'});await toucherMission();if(!serie)toast('Photo enregistrée');renderInspection();}
   else if(cibleP==='repere'){const r=mission.reperes.find(x=>x.id===repereCourant);r.photos=r.photos||[];r.photos.push(id);
-    const bl=await get('blobs',id);bl.lien=r.id;await put('blobs',bl);await toucherMission();ouvrirRepere(r.id);toast('Photo associée à '+r.id);}
-  else{brouillon.photos.push(id);await sauverBrouillon();afficherThumbs();}});
+    const bl=await get('blobs',id);bl.lien=r.id;await put('blobs',bl);await toucherMission();ouvrirRepere(r.id);if(!serie)toast('Photo associée à '+r.id);}
+  else{brouillon.photos.push(id);await sauverBrouillon();afficherThumbs();}}
 async function afficherThumbs(){const el=$(cibleP+'Thumbs')||$((brouillon&&brouillon.pref)+'Thumbs');if(!el)return;
-  const h=[];for(const p of brouillon.photos)h.push(`<span class="ph"><img src="${await photoURL(p)}"><b>${await codeOf(p)}</b></span>`);el.innerHTML=h.join('');}
+  const h=[];for(const p of brouillon.photos)h.push(`<span class="ph"><img src="${await photoURL(p)}"><b>${await codeOf(p)}</b><button class="x" onclick="retirerPhoto('${p}')">✕</button></span>`);el.innerHTML=h.join('');}
+async function retirerPhoto(pid){if(!confirm('Retirer cette photo de la fiche ? Elle restera dans « Toutes les photos ».'))return;
+  const i=brouillon.photos.indexOf(pid);brouillon.photos.splice(i,1);const bl=await get('blobs',pid);if(bl){delete bl.lien;await put('blobs',bl);}
+  await sauverBrouillon();afficherThumbs();toast('Photo retirée de la fiche',async()=>{brouillon.photos.splice(i,0,pid);if(bl){bl.lien=brouillon.repere||bl.lien;await put('blobs',bl);}await sauverBrouillon();afficherThumbs();});}
+/* Supprimer une photo (corbeille 30 jours, annulable) : elle disparaît de toutes les fiches et du rapport */
+async function supprimerPhoto(pid,apres){if(!confirm('Supprimer cette photo ? Elle sera retirée de toutes les fiches. Vous pourrez annuler juste après.'))return false;
+  const bl=await get('blobs',pid);if(!bl)return false;bl.supprime=now();await put('blobs',bl);const touches=[];
+  for(const it of await itemsOf(mission.id)){if((it.photos||[]).includes(pid)){touches.push([it.id,it.photos.slice(),it.supprime]);it.photos=it.photos.filter(x=>x!==pid);if(it.type==='photo')it.supprime=now();await put('items',it);}}
+  const rps=[];(mission.reperes||[]).forEach(r=>{if((r.photos||[]).includes(pid)){rps.push([r,r.photos.slice()]);r.photos=r.photos.filter(x=>x!==pid);}});
+  await toucherMission();apres&&apres();
+  toast('Photo '+(bl.code||'')+' supprimée',async()=>{delete bl.supprime;await put('blobs',bl);for(const [id,ph,sup] of touches){const it=await get('items',id);it.photos=ph;if(sup)it.supprime=sup;else delete it.supprime;await put('items',it);}
+    rps.forEach(([r,ph])=>r.photos=ph);await toucherMission();apres&&apres();});return true;}
 
 /* ---- Brouillon : rien ne se perd, même si l'application se ferme ---- */
 async function sauverBrouillon(){lireForm();localStorage.setItem('verip-brouillon',JSON.stringify(brouillon));marqueSauve();}
@@ -535,13 +596,19 @@ function reformuler(){let t=$('oBrut').value.trim();if(!t){toast('Dictez d\'abor
 async function enregObs(){lireForm();if(!brouillon.texte&&brouillon.brut){brouillon.texte=brouillon.brut;}
   if(!brouillon.texte){toast('Rien à enregistrer.');return;}await enregItem();}
 
-async function enregItem(){const b=brouillon;const it=Object.assign({},b,{id:uid('IT'),missionId:mission.id,creeLe:now(),sync:'local'});delete it.pref;
+async function enregItem(){const b=brouillon;
+  if(b.editId){const ex=await get('items',b.editId);const it=Object.assign({},ex,b,{id:ex.id,code:ex.code,creeLe:ex.creeLe,majLe:now(),sync:'local'});delete it.pref;delete it.editId;
+    const r=(mission.reperes||[]).find(x=>x.id===ex.code);if(r){r.photos=it.photos;if(it.type==='defaut')r.label=it.element+' → '+it.desordre+(it.gravite?' ('+it.gravite+')':'');}
+    for(const p of it.photos||[]){const bl=await get('blobs',p);if(bl){bl.lien=it.code||it.id;await put('blobs',bl);}}
+    await put('items',it);await toucherMission();brouillon=null;localStorage.removeItem('verip-brouillon');toast('Modifié : '+(it.code||''));retour();return;}
+  const it=Object.assign({},b,{id:uid('IT'),missionId:mission.id,creeLe:now(),sync:'local'});delete it.pref;
   if(b.repere){it.code=b.repere;const r=(mission.reperes||[]).find(x=>x.id===b.repere);if(r){r.itemId=it.id;r.photos=it.photos;r.label=b.type==='defaut'?(b.element+' → '+b.desordre+(b.gravite?' ('+b.gravite+')':'')):('Sondage – '+(b.humidite||'')+' '+(b.localisation||'')).trim();}}
   else if(b.type==='defaut')it.code=await nouveauCode('D');else if(b.type==='sondage')it.code=await nouveauCode('S');
   for(const p of it.photos||[]){const bl=await get('blobs',p);if(bl){bl.lien=it.code||it.id;await put('blobs',bl);}}
-  const retour=b.repere?'plans':'inspection';
-  await put('items',it);await toucherMission();brouillon=null;localStorage.removeItem('verip-brouillon');toast('Enregistré sur l\'appareil'+(it.code?' : '+it.code:''));go(retour);}
-function annulerSaisie(){if(brouillon&&(brouillon.photos.length||brouillon.localisation||brouillon.texte||brouillon.element)&&!confirm('Abandonner cette saisie ?'))return;
+  const dest=b.repere?'plans':'inspection';
+  await put('items',it);await toucherMission();brouillon=null;localStorage.removeItem('verip-brouillon');toast('Enregistré sur l\'appareil'+(it.code?' : '+it.code:''));go(dest);}
+function annulerSaisie(){if(brouillon&&brouillon.editId){brouillon=null;localStorage.removeItem('verip-brouillon');retour();return;}
+  if(brouillon&&(brouillon.photos.length||brouillon.localisation||brouillon.texte||brouillon.element)&&!confirm('Abandonner cette saisie ?'))return;
   const rp=brouillon&&brouillon.repere;brouillon=null;localStorage.removeItem('verip-brouillon');
   if(rp){const r=mission.reperes.find(x=>x.id===rp);if(r&&!r.itemId)r.supprime=now();put('missions',mission);go('plans');}else go('inspection');}
 async function supprimer(id){if(!confirm('Supprimer cette saisie ? Elle restera récupérable pendant 30 jours.'))return;
@@ -687,7 +754,7 @@ async function ouvrirRepere(id){repereCourant=id;const r=mission.reperes.find(x=
   $('sheet').innerHTML=`<h2 style="color:${CAL[r.type].c};margin-top:0">${CAL[r.type].e} ${r.id} – ${CAL[r.type].n}</h2>
    <p>${esc(r.label||'')}${it?'<br><b>'+esc(it.element||'')+(it.desordre?' → '+esc(it.desordre):'')+'</b><br>'+esc(it.observation||it.resultat||it.composition||''):''}</p>
    <div class="thumbs">${ph.join('')||'<span class="muted">Aucune photo associée.</span>'}</div>
-   ${it?'':`<button class="big gris" style="margin-top:12px" onclick="photoRepere()"><span class="ic">📸</span>ASSOCIER UNE PHOTO</button>`}
+   ${it?`<button class="big gris" style="margin-top:12px" onclick="fermerSheet();modifierItem('${it.id}')"><span class="ic">✏️</span>MODIFIER LA FICHE</button>`:`<button class="big gris" style="margin-top:12px" onclick="photoRepere()"><span class="ic">📸</span>PRENDRE UNE PHOTO</button><button class="big gris" onclick="choisirPhotos('repere')"><span class="ic">🖼️</span>DEPUIS MES PHOTOS</button>`}
    <button class="big rouge" onclick="supprRepere('${r.id}')"><span class="ic">🗑</span>SUPPRIMER LE REPÈRE</button>
    <button class="big marine" onclick="fermerSheet()"><span class="ic">‹</span>FERMER</button>`;$('sheet').classList.remove('hidden');}
 function fermerSheet(){$('sheet').classList.add('hidden');}
@@ -701,7 +768,7 @@ async function photosMission(){return (await all('blobs')).filter(b=>b.missionId
 async function renderPhotos(){const ph=await photosMission();const liens=[...new Set(ph.map(p=>p.lien).filter(Boolean))].sort();
   const f=$('phFiltre');f.innerHTML='';const sl=document.createElement('select');sl.innerHTML=['Toutes les photos'].concat(liens).map(l=>`<option${(filtrePh||'Toutes les photos')===l?' selected':''}>${esc(l)}</option>`).join('');
   sl.onchange=()=>{filtrePh=sl.value==='Toutes les photos'?'':sl.value;renderPhotos();};f.appendChild(sl);
-  const h=[];for(const p of ph.filter(p=>!filtrePh||p.lien===filtrePh))h.push(`<span class="ph"><img src="${await photoURL(p.id)}" onclick="ouvrirAnnot('${p.id}','photos')"><b>${p.code}${p.lien?' · '+p.lien:''}</b></span>`);
+  const h=[];for(const p of ph.filter(p=>!filtrePh||p.lien===filtrePh))h.push(`<span class="ph"><img src="${await photoURL(p.id)}" onclick="ouvrirAnnot('${p.id}','photos')"><b>${p.code}${p.lien?' · '+p.lien:''}</b><button class="x" onclick="supprimerPhoto('${p.id}',renderPhotos)">✕</button></span>`);
   $('phListe').innerHTML=h.join('')||'<span class="muted">Aucune photo.</span>';}
 $('fMulti').addEventListener('change',async e=>{const fs=[...e.target.files];let n=0;for(const f of fs){const id=await stockerPhoto(f);
   await put('items',{id:uid('IT'),missionId:mission.id,type:'photo',photos:[id],code:await codeOf(id),creeLe:now(),sync:'local'});n++;$('toastTxt').textContent='Import '+n+'/'+fs.length;}
@@ -920,6 +987,38 @@ async function exportExcel(){const e=E();if(!e.valide){toast('Validez d\'abord l
   const file=new File([blob],mission.id+' '+(e.type==='dqe'?'DQE':'Estimation')+' '+e.scen+'.xlsx',{type:blob.type});
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:file.name});return;}catch(err){if(err.name==='AbortError')return;}}
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();}
+
+/* ================= Étapes du rapport, contrôles et modifications ================= */
+async function renderRapport(){$('titre').textContent=mission.id;const its=(await itemsOf(mission.id)).filter(i=>!i.supprime);const ph=await photosMission();
+  const D=its.filter(i=>i.type==='defaut'),S=its.filter(i=>i.type==='sondage'),O=its.filter(i=>i.type==='observation');const e=mission.estim;const ps=mission.plans||[];
+  const metOk=ps.length&&ps.every(p=>p.metres&&p.metres.acces);
+  const et=[['Informations de la mission',[mission.client,mission.site,mission.adresse].filter(Boolean).join(' · ')||'à compléter',!!(mission.client&&mission.site&&mission.adresse),'infos'],
+    ['Plans, vue aérienne et repères',ps.length?ps.length+' plan(s), '+(mission.reperes||[]).filter(r=>!r.supprime).length+' repère(s)':'aucun plan',ps.length>0,'plans'],
+    ['Métrés des toitures',metOk?'complétés':'à compléter',!!metOk,'plans'],
+    ['Constats : défauts, sondages, observations',D.length+' défaut(s), '+S.length+' sondage(s), '+O.length+' observation(s)',its.length>0,'inspection'],
+    ['Photographies',ph.length+' photo(s), '+ph.filter(p=>p.legende).length+' légendée(s)',ph.length>0,'photos'],
+    ['Préconisations et estimation',e&&e.lignes.length?e.lignes.length+' poste(s) – '+(e.valide?'validées':'non validées'):'à faire',!!(e&&e.valide),'estim']];
+  $('etapes').innerHTML=et.map(([t,d,ok,dest],i)=>`<div class="etape"><div class="n">${i+1}</div><div class="t"><b>${ok?'✅':'⚠️'} ${t}</b><br><span class="muted">${esc(d)}</span></div><button class="chip" onclick="go('${dest}')">Aller ›</button></div>`).join('');
+  const pb=[];D.forEach(i=>{if(!(i.photos||[]).length)pb.push([`${i.code} : aucune photo`,`modifierItem('${i.id}')`]);if(!i.localisation&&!i.repere)pb.push([`${i.code} : pas de localisation`,`modifierItem('${i.id}')`]);if(!i.gravite)pb.push([`${i.code} : gravité non indiquée`,`modifierItem('${i.id}')`]);});
+  S.forEach(i=>{if(!(i.photos||[]).length)pb.push([`${i.code} : sondage sans photo`,`modifierItem('${i.id}')`]);if(!i.composition)pb.push([`${i.code} : composition non relevée`,`modifierItem('${i.id}')`]);});
+  if(!ps.length)pb.push(['Aucun plan de toiture',"go('plans')"]);ps.forEach(p=>{if(!(p.metres&&p.metres.acces))pb.push([`${p.toiture} : métrés à compléter`,`planCourant='${p.id}';go('plans')`]);});
+  if(e&&e.type!=='technique'&&e.lignes.some(l=>l.pu==null))pb.push(['Postes sans prix dans l\'estimation',"go('estim')"]);
+  if(e&&e.lignes.length&&!e.valide)pb.push(['Préconisations à valider',"go('estim')"]);
+  $('controles').innerHTML=pb.length?pb.map(([t,a])=>`<div class="etape"><div class="t">🟠 ${esc(t)}</div><button class="chip" onclick="${a}">Corriger ›</button></div>`).join(''):'<div class="ok">✅ Aucun point bloquant.</div>';
+  $('btnRouvrir').classList.toggle('hidden',mission.statut==='En cours');}
+function renderInfos(){$('iClient').value=mission.client||'';$('iSite').value=mission.site||'';$('iAdr').value=mission.adresse||'';
+  chips('iType',TYPES,false);chips('iProt',PROTS,false);selVal('iType',mission.type||'');selVal('iProt',mission.protection||'');}
+async function enregInfos(){Object.assign(mission,{client:$('iClient').value.trim(),site:$('iSite').value.trim(),adresse:$('iAdr').value.trim(),type:$('iType').dataset.val||mission.type,protection:$('iProt').dataset.val||mission.protection});
+  await toucherMission();toast('Informations enregistrées');retour();}
+async function rouvrir(){mission.statut='En cours';await toucherMission();toast('Inspection rouverte');renderRapport();}
+/* Modifier une saisie déjà enregistrée (défaut, sondage, observation, photo) */
+async function modifierItem(id){const it=await get('items',id);if(!it)return;
+  if(it.type==='photo'){ouvrirAnnot(it.photos[0],ecran);return;}
+  if(it.type==='defaut'){ouvrirDefaut();setChip('dElem',it.element);setChip('dDes',it.desordre);setChip('dGrav',it.gravite);
+    Object.entries({dLoc:'localisation',dQte:'quantite',dObs:'observation',dPreco:'preconisation'}).forEach(([i,k])=>$(i).value=it[k]||'');if(it.unite)$('dUnite').value=it.unite;}
+  if(it.type==='sondage'){ouvrirSondage();setChip('sHum',it.humidite);Object.entries({sLoc:'localisation',sComp:'composition',sRes:'resultat'}).forEach(([i,k])=>$(i).value=it[k]||'');}
+  if(it.type==='observation'){ouvrirObs();$('oBrut').value=it.brut||'';$('oPro').value=it.texte||'';}
+  brouillon.photos=(it.photos||[]).slice();brouillon.editId=id;brouillon.repere=it.repere;cibleP=brouillon.pref;lireForm();sauverBrouillon();afficherThumbs();toast('Modification de '+(it.code||'la saisie'));}
 
 /* ================= Export / import (terminer au bureau, copie de sécurité) ================= */
 const b64=blob=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(blob);});
