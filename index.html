@@ -46,7 +46,7 @@ textarea{min-height:110px}
 .thumbs img{width:86px;height:86px;object-fit:cover;border-radius:8px}
 .muted{color:#5b6475;font-size:14px}
 .row{display:flex;gap:10px}.row>*{flex:1}
-.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);background:#1d2433;color:#fff;padding:12px 16px;border-radius:12px;font-size:16px;display:none;align-items:center;gap:14px;z-index:20;max-width:92vw}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translateX(-50%);background:#1d2433;color:#fff;padding:12px 16px;border-radius:12px;font-size:16px;display:none;align-items:center;gap:14px;z-index:20;max-width:92vw}
 .toast button{background:var(--or);border:0;border-radius:8px;padding:8px 12px;font-weight:700;font-size:15px}
 .jauge{height:10px;background:var(--gris);border-radius:6px;overflow:hidden;margin-top:6px}.jauge>div{height:100%;background:var(--or)}
 .warn{background:#FFF4E5;border-left:5px solid var(--orange);padding:10px 12px;border-radius:8px;font-size:15px;margin-bottom:12px}
@@ -77,6 +77,10 @@ table.fin th{background:var(--marine);color:#fff}table.fin .n{text-align:right;w
 .etape .n{width:30px;height:30px;border-radius:50%;background:var(--marine);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
 .etape .t{flex:1;font-size:15px}.etape button{flex:none}
 .ph .x{position:absolute;right:3px;top:3px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(238,0,0,.9);color:#fff;font-size:16px;font-weight:700;line-height:30px;padding:0}
+.guide{display:block;width:100%;border:0;border-radius:16px;padding:14px 16px;margin:0 0 12px;background:#FFC000;color:#1A3A6B;text-align:left;font-family:inherit;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.guide small{display:block;font-size:13px;font-weight:700;opacity:.8}.guide b{display:block;font-size:20px;margin-top:2px}.guide i{display:block;font-style:normal;font-size:14px;margin-top:4px}
+details.plus{background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}details.plus>summary{font-weight:700;color:var(--marine);font-size:16px;cursor:pointer}
+.aide{background:#EAF1FA;border-radius:10px;padding:10px 12px;font-size:15px;margin-bottom:12px;color:#1A3A6B}
 footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
 </style>
 </head>
@@ -103,14 +107,14 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
     <input type="file" id="fImport" accept=".json,application/json" class="hidden">
     <div id="stockage" class="muted"></div>
   </div>
-  <div class="card">
-    <h2>Liaison PILOTAGE</h2>
+  <details class="plus" id="liaisonBox">
+    <summary>⚙️ Liaison PILOTAGE</summary>
     <label style="margin-top:0">Code d'accès (à saisir une seule fois)</label><input id="codeAcces" autocomplete="off" autocapitalize="characters" placeholder="Code à 8 caractères">
     <button class="big gris" style="margin-top:10px" onclick="majRef()"><span class="ic">🔄</span>METTRE À JOUR LES DONNEURS D'ORDRE</button>
     <p class="muted" id="liaisonInfo"></p>
-  </div>
-  <div class="warn" id="pilotageInfo">Liaison avec VERIP PILOTAGE : <b>pas encore activée</b>. Les données restent sur cet appareil (voyant gris) jusqu'à son activation.</div>
-  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.6</footer>
+  </details>
+
+  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.7</footer>
 </section>
 
 <!-- ============ NOUVELLE ============ -->
@@ -140,19 +144,14 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
     <div class="muted" style="margin-top:8px">Rapport en construction</div>
     <div class="jauge"><div id="iJauge" style="width:0"></div></div>
   </div>
-  <button class="big" onclick="prendrePhoto()"><span class="ic">📸</span>PRENDRE UNE PHOTO</button>
+  <div id="guideI"></div>
+  <div class="row"><button class="big" onclick="prendrePhoto()"><span class="ic">📸</span>PHOTO</button><button class="big" onclick="choisirPhotos('seule')"><span class="ic">🖼️</span>MES PHOTOS</button></div>
   <button class="big" onclick="ouvrirDefaut()"><span class="ic">⚠️</span>SIGNALER UN DÉFAUT</button>
   <button class="big" onclick="ouvrirSondage()"><span class="ic">🔍</span>RÉALISER UN SONDAGE</button>
   <button class="big" onclick="ouvrirObs()"><span class="ic">🎤</span>DICTER UNE OBSERVATION</button>
-  <button class="big gris" onclick="go('plans')"><span class="ic">🗺️</span>PLANS ET REPÈRES</button>
-  <button class="big gris" onclick="go('photos')"><span class="ic">🖼️</span>TOUTES LES PHOTOS</button>
-  <button class="big gris" onclick="go('estim')"><span class="ic">🛠️</span>PRÉCONISATIONS ET ESTIMATION</button>
-  <button class="big gris" onclick="choisirPhotos('seule')"><span class="ic">🖼️</span>AJOUTER DEPUIS MES PHOTOS</button>
   <input type="file" id="fPhoto" accept="image/*" capture="environment" class="hidden">
   <input type="file" id="fLib" accept="image/*" multiple class="hidden">
-  <div class="card"><h2>Saisies de cette inspection</h2><p class="muted">Touchez une saisie pour la modifier.</p><div id="listeItems" class="muted">Rien pour l'instant.</div></div>
-  <button class="big marine" onclick="exporter()"><span class="ic">📤</span>EXPORTER / ENVOYER AU BUREAU</button>
-  <button class="big vert" onclick="terminer()"><span class="ic">✅</span>TERMINER MON INSPECTION</button>
+  <div class="card"><h2>Saisies de cette inspection</h2><p class="muted">Touchez une saisie pour la modifier, 🗑 pour la supprimer.</p><div id="listeItems" class="muted">Rien pour l'instant.</div></div>
 </section>
 
 <!-- ============ DEFAUT ============ -->
@@ -217,6 +216,7 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
     <button class="big gris" style="margin-top:10px" onclick="importPlan(false)"><span class="ic">📎</span>AJOUTER UN PLAN (PDF, image, vue aérienne)</button>
     <input type="file" id="fPlan" accept="image/*,application/pdf" class="hidden">
   </div>
+  <button class="big gris hidden" id="btnAutreAe" onclick="AE.ouvert=true;renderPlans();vueAerienne(true)"><span class="ic">🛰️</span>AJOUTER UNE AUTRE TOITURE (VUE AÉRIENNE)</button>
   <div class="card" id="aerienne">
     <h2>🛰️ Vue aérienne officielle (IGN + cadastre)</h2>
     <p class="muted">Photo aérienne IGN et plan cadastral, services publics gratuits. Touchez la photo sur la bonne toiture pour la centrer, puis validez.</p>
@@ -237,8 +237,9 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
   <div id="planZone" class="hidden">
     <div class="card">
       <h2 id="plTitre"></h2>
-      <label style="margin-top:0">Afficher les calques</label><div class="chips" id="calques"></div>
-      <label>Je place sur le plan</label><div class="chips" id="modes"></div>
+      <div class="row" style="margin-bottom:6px"><button class="chip" onclick="renommerPlan()">✏️ Renommer</button><button class="chip" onclick="document.getElementById('metresCard').scrollIntoView({behavior:'smooth'})">📐 Métrés</button></div>
+      <label style="margin-top:0">Je place sur le plan</label><div class="chips" id="modes"></div>
+      <details style="margin-top:8px"><summary class="muted">Afficher / masquer des éléments du plan</summary><div class="chips" id="calques" style="margin-top:8px"></div></details>
       <p class="muted" id="modeAide"></p>
       <div class="row" style="margin-bottom:8px"><button class="chip" onclick="zoom(-1)">➖ Réduire</button><button class="chip" onclick="zoom(1)">➕ Agrandir</button><button class="chip" onclick="importPlan(true)">🔄 Remplacer l'image</button></div>
       <div class="row" style="margin-bottom:8px"><button class="chip" onclick="etalonner()">📏 Étalonner l'échelle</button><span class="muted" id="echInfo"></span></div>
@@ -276,22 +277,23 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
       <div id="eRes"></div>
       <button class="chip" style="margin-top:8px" onclick="ligneLibre()">➕ Poste libre (hors bibliothèque)</button>
     </div>
-    <div class="card"><h2 id="eLignesT">Postes du scénario</h2><div id="eLignes"></div></div>
+    <div class="card"><h2 id="eLignesT">Préconisations</h2><div id="eLignes"></div></div>
     <div class="card"><h2 id="eSynthT">Synthèse</h2><div id="eSynth"></div></div>
-    <div class="card"><h2>Comparaison des scénarios</h2><div id="eComp"></div></div>
-    <div class="card"><h2>Programme pluriannuel de travaux</h2><div id="ePluri"></div></div>
+    <details class="plus"><summary>⚖️ Comparaison des scénarios</summary><div id="eComp" style="margin-top:8px"></div></details>
+    <details class="plus"><summary>📅 Programme pluriannuel de travaux</summary><div id="ePluri" style="margin-top:8px"></div></details>
     <div class="card" id="eValid"></div>
     <button class="big marine argent" onclick="exportExcel()"><span class="ic">📊</span>EXPORT EXCEL</button>
-    <div class="card argent">
-      <h2>Bibliothèque de prix</h2>
+    <details class="plus argent">
+      <summary>📚 Bibliothèque de prix</summary>
       <p class="muted">Reprise du catalogue VERIP PILOTAGE. Un prix modifié ici sert pour les prochaines estimations. Un prix modifié dans un poste ne vaut que pour ce chantier.</p>
       <input id="bRech" placeholder="Rechercher dans la bibliothèque…"><div id="bRes"></div>
-    </div>
+    </details>
   </div>
   <button class="big marine" onclick="go('inspection')"><span class="ic">‹</span>RETOUR À L'INSPECTION</button>
 </section>
 
 <section id="s-rapport" class="hidden">
+  <div id="guideR"></div>
   <div class="card"><h2>Étapes du rapport</h2><p class="muted">Touchez une étape pour y aller directement, dans l'ordre que vous voulez.</p><div id="etapes"></div></div>
   <div class="card"><h2>Contrôle avant de terminer</h2><div id="controles"></div></div>
   <button class="big marine" onclick="exporter()"><span class="ic">📤</span>EXPORTER / ENVOYER AU BUREAU</button>
@@ -471,7 +473,7 @@ async function majRef(auto){const code=(auto?'':$('codeAcces').value.trim())||lo
   catch(err){if(!auto)toast('Connexion à PILOTAGE impossible. Réessayez.');}}
 /* Mise à jour automatique : au lancement, à l'ouverture de « Nouvelle inspection » et au retour du réseau */
 addEventListener('online',()=>majRef(true));
-function renderLiaison(){$('codeAcces').value=localStorage.getItem('verip-code')||'';
+function renderLiaison(){$('codeAcces').value=localStorage.getItem('verip-code')||'';$('liaisonBox').open=!localStorage.getItem('verip-code');
   $('liaisonInfo').textContent=REF.le?`Dernière mise à jour : ${new Date(REF.le).toLocaleString('fr-FR')} – ${REF.donneurs.length} donneurs d'ordre, ${REF.sites.length} sites.`:'Liste jamais téléchargée.';$('liaisonInfo').textContent+=' Mise à jour automatique à chaque ouverture dès qu\'il y a du réseau.';}
 async function numeroRapport(){const d=new Date();const aamm=String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0');
   const k='compteur-'+aamm;const m=(await get('meta',k))||{k,n:0};m.n++;await put('meta',m);return 'RI-'+aamm+'-'+String(m.n).padStart(3,'0');}
@@ -493,7 +495,7 @@ async function toucherMission(){mission.majLe=now();await put('missions',mission
 /* ================= Inspection ================= */
 const urls=new Map();
 async function blobURL(id){if(urls.has(id))return urls.get(id);const b=await get('blobs',id);if(!b)return '';const u=URL.createObjectURL(b.blob);urls.set(id,u);return u;}
-async function renderInspection(){$('titre').textContent=mission.id;$('iTitre').textContent=mission.site;
+async function renderInspection(){afficherGuide('guideI');$('titre').textContent=mission.id;$('iTitre').textContent=mission.site;
   $('iInfo').textContent=[mission.adresse,mission.client,mission.type,mission.protection].filter(Boolean).join(' · ');
   const its=(await itemsOf(mission.id)).filter(i=>!i.supprime).sort((a,b)=>b.creeLe.localeCompare(a.creeLe));
   const nb={photo:0,defaut:0,sondage:0,observation:0};its.forEach(i=>nb[i.type]++);
@@ -631,8 +633,7 @@ $('fPlan').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)r
   mission.plans=mission.plans||[];
   if(remplacer&&planCourant){const p=mission.plans.find(x=>x.id===planCourant);p.historique=(p.historique||[]).concat([{blob:p.blob,le:now()}]);p.blob=id;p.w=bm.width;p.h=bm.height;
     toast('Image remplacée : les repères gardent leur identifiant et leur fiche.');}
-  else{const bat=prompt('Bâtiment (ex. Bâtiment A)','Bâtiment A')||'Bâtiment A';const t=await nouveauCode('T');
-    const toit=prompt('Toiture (ex. '+t+' – terrasse principale)',t)||t;
+  else{const bat='Bâtiment A';const toit=await nouveauCode('T');
     mission.plans.push({id,blob:id,nom:f.name,batiment:bat,toiture:toit,w:bm.width,h:bm.height});planCourant=id;}
   await toucherMission();renderPlans();});
 /* ---- Vue aérienne IGN + cadastre (Géoplateforme, gratuit, sans clé) ---- */
@@ -661,7 +662,7 @@ async function aeValider(){toast('Création du plan…');const px=1600;
     if(AE.cad){try{x.drawImage(await charge(aeWms('CADASTRALPARCELS.PARCELLAIRE_EXPRESS','image/png',px)),0,0,px,px);}catch(e){}}
     x.fillStyle='rgba(255,255,255,.8)';x.fillRect(0,px-34,px,34);x.fillStyle='#1A3A6B';x.font='bold 20px Arial';x.fillText('© IGN – Géoplateforme (photo aérienne) · Cadastre PCI DGFiP/IGN · '+new Date().toLocaleDateString('fr-FR'),12,px-11);
     const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.9));const id=uid('PL');await put('blobs',{id,blob,nom:'Vue aérienne IGN',creeLe:now()});
-    const bat=prompt('Bâtiment (ex. Bâtiment A)','Bâtiment A')||'Bâtiment A';const t=await nouveauCode('T');const toit=prompt('Toiture (ex. '+t+' – terrasse principale)',t)||t;
+    const bat='Bâtiment A';const toit=await nouveauCode('T');AE.ouvert=false;
     mission.plans=mission.plans||[];mission.plans.push({id,blob:id,nom:'Vue aérienne IGN',batiment:bat,toiture:toit,w:px,h:px,echelle:AE.demi*2/px,source:{lon:AE.lon,lat:AE.lat,demi:AE.demi,le:now()}});
     planCourant=id;const pl=mission.plans[mission.plans.length-1];await toucherMission();$('aeBox').classList.add('hidden');$('aeCtl').classList.add('hidden');
     const n=await aeBatiment(pl);renderPlans();
@@ -703,7 +704,9 @@ function renderMetres(p){const m=p.metres||{};const S=surfaceToiture(p.toiture),
 async function enregMetres(){const p=mission.plans.find(x=>x.id===planCourant);if(!p)return;p.metres=p.metres||{};
   document.querySelectorAll('#metresQ [data-m]').forEach(i=>{const v=i.value.trim();p.metres[i.dataset.m]=i.tagName==='SELECT'?v:(v===''?null:Number(v.replace(',','.')));});
   await toucherMission();toast('Métrés enregistrés');}
-async function renderPlans(){const ps=mission.plans||[];
+async function renommerPlan(){const p=mission.plans.find(x=>x.id===planCourant);if(!p)return;const b=prompt('Nom du bâtiment',p.batiment);if(b==null)return;const t=prompt('Nom de la toiture',p.toiture);if(t==null)return;
+  const anc=p.toiture;p.batiment=b.trim()||p.batiment;p.toiture=t.trim()||p.toiture;if(mission.estim)mission.estim.lignes.forEach(l=>{if(l.toiture===anc)l.toiture=p.toiture;});await toucherMission();renderPlans();toast('Plan renommé');}
+async function renderPlans(){const ps=mission.plans||[];$('aerienne').classList.toggle('hidden',ps.length>0&&!AE.ouvert);$('btnAutreAe').classList.toggle('hidden',!ps.length||AE.ouvert);
   if(!ps.length&&mission.adresse&&AE.missionId!==mission.id){AE.missionId=mission.id;$('aeQ').value=mission.adresse;vueAerienne();}
   $('plSel').innerHTML=ps.length?'':'<span class="muted">Aucun plan. Importez un PDF, une image ou une vue aérienne.</span>';
   if(!planCourant&&ps.length)planCourant=ps[0].id;
@@ -826,12 +829,12 @@ async function renderEstim(){if(!prixLib)await chargerPrix();const e=E();
   const tech=e.type==='technique';document.body.classList.toggle('sans-argent',tech);
   chips('eTva',['TVA 10 % (syndic, particulier)','TVA 20 % (marché privé ou public)'],false,async v=>{e.tva=v.includes('10')?10:20;await majEstim();});
   selVal('eTva',e.tva===10?'TVA 10 % (syndic, particulier)':'TVA 20 % (marché privé ou public)');
-  chips('eScen',e.scenarios.map(x=>x.id+' – '+x.nom.replace(/^Scénario [A-Z] ?–? ?/,'')),false,v=>{e.scen=v.split(' – ')[0];renderEstim();});
-  {const sc=e.scenarios.find(x=>x.id===e.scen);selVal('eScen',sc.id+' – '+sc.nom.replace(/^Scénario [A-Z] ?–? ?/,''));}
+  const nomSc=x=>x.id+' – '+(x.nom.replace(/^Scénario [A-Z] ?–? ?/,'')||'Scénario '+x.id);
+  chips('eScen',e.scenarios.map(nomSc),false,v=>{e.scen=v.split(' – ')[0];renderEstim();});selVal('eScen',nomSc(e.scenarios.find(x=>x.id===e.scen)));
   chips('eMasq',['Afficher les montants au client','Masquer toute information financière'],false,async v=>{e.masquer=v.startsWith('Masquer');await majEstim(false);});
   selVal('eMasq',e.masquer?'Masquer toute information financière':'Afficher les montants au client');
   const L=e.lignes.filter(l=>l.scen===e.scen);const T=toitures();const an=new Date().getFullYear();
-  $('eLignesT').textContent='Postes du scénario '+e.scen+' ('+L.length+')';
+  $('eLignesT').textContent='Préconisations du scénario '+e.scen+' ('+L.length+')';
   {const manq=[];toitures().forEach(t=>{const M=metresDe(t);if(surfaceToiture(t)==null)manq.push(t+' : surface');if(M.nbEP==null&&!(mission.reperes||[]).some(r=>r.type==='EP'&&toitureDe(r.id)===t))manq.push(t+' : nombre d\'EP');if(!M.acces)manq.push(t+' : accès');});
    $('eTypeAide').insertAdjacentHTML('afterend','');const id='eManq';let el=$(id);if(!el){el=document.createElement('div');el.id=id;$('eLignes').before(el);}
    el.innerHTML=manq.length?`<div class="warn"><b>Informations à compléter pour chiffrer :</b> ${manq.map(esc).join(' · ')}<br><button class="chip" style="margin-top:6px" onclick="go('plans')">📐 Compléter les métrés</button></div>`:'';}
@@ -845,7 +848,7 @@ async function renderEstim(){if(!prixLib)await chargerPrix();const e=E();
     <div><label>Nature</label><select data-k="nature">${NATURES.map(n=>`<option${n===l.nature?' selected':''}>${n}</option>`).join('')}</select></div>
     <div><label>Étendue</label><select data-k="etendue">${['Partielle','Complète'].map(n=>`<option${n===l.etendue?' selected':''}>${n}</option>`).join('')}</select></div></div>
     <label>Raison technique (figurera dans le rapport)</label><textarea data-k="raison" style="min-height:70px;font-size:15px">${esc(l.raison||'')}</textarea>
-    <button class="chip" onclick="supprLigne('${l.id}')">🗑 Retirer</button></div>`).join(''):'<p class="muted">Aucun poste. Utilisez « Proposer les postes depuis les désordres » ou la recherche.</p>';
+    <button class="chip" onclick="supprLigne('${l.id}')">🗑 Retirer</button></div>`).join(''):'<p class="muted">Aucune préconisation. Touchez « Proposer les préconisations depuis les désordres » : l\'application les prépare pour vous.</p>';
   // synthèse
   if(tech){const parT2={};L.forEach(l=>{(parT2[l.toiture]=parT2[l.toiture]||[]).push(l);});
     $('eSynthT').textContent='Synthèse des interventions par toiture';
@@ -988,8 +991,19 @@ async function exportExcel(){const e=E();if(!e.valide){toast('Validez d\'abord l
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:file.name});return;}catch(err){if(err.name==='AbortError')return;}}
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();}
 
+/* ================= Guide : prochaine étape (une seule chose à faire à la fois) ================= */
+async function prochaineEtape(){const its=(await itemsOf(mission.id)).filter(i=>!i.supprime);const ph=await photosMission();const ps=mission.plans||[];const e=mission.estim;
+  if(!ps.length)return[1,'Choisir la toiture sur la vue aérienne','La photo aérienne de l\'adresse s\'ouvre : touchez la bonne toiture.',"go('plans')"];
+  if(!ps.every(p=>p.metres&&p.metres.acces))return[2,'Compléter les métrés','Répondez aux quelques questions (accès, évacuations…).',"go('plans').then(()=>setTimeout(()=>$('metresCard').scrollIntoView({behavior:'smooth'}),300))"];
+  if(!its.some(i=>i.type!=='photo'))return[3,'Signaler les défauts','Touchez « Signaler un défaut » pour chaque problème trouvé sur la toiture.',"ouvrirDefaut()"];
+  if(!ph.length)return[4,'Ajouter des photos','Prenez ou choisissez des photos des défauts.',"go('photos')"];
+  if(!e||!e.lignes.length)return[5,'Préparer les travaux','L\'application propose les travaux à partir de vos constats.',"go('estim')"];
+  if(!e.valide)return[5,'Valider les travaux','Vérifiez les travaux proposés puis touchez « Je valide ».',"go('estim')"];
+  return[6,'Terminer l\'inspection','Tout est prêt : vérifiez le contrôle puis touchez « Terminer ».',"go('rapport')"];}
+async function afficherGuide(el){const [n,t,d,a]=await prochaineEtape();$(el).innerHTML=`<button class="guide" onclick="${a}"><small>👉 PROCHAINE ÉTAPE · ${n} sur 6</small><b>${t}</b><i>${d}</i></button>`;}
+
 /* ================= Étapes du rapport, contrôles et modifications ================= */
-async function renderRapport(){$('titre').textContent=mission.id;const its=(await itemsOf(mission.id)).filter(i=>!i.supprime);const ph=await photosMission();
+async function renderRapport(){afficherGuide('guideR');$('titre').textContent=mission.id;const its=(await itemsOf(mission.id)).filter(i=>!i.supprime);const ph=await photosMission();
   const D=its.filter(i=>i.type==='defaut'),S=its.filter(i=>i.type==='sondage'),O=its.filter(i=>i.type==='observation');const e=mission.estim;const ps=mission.plans||[];
   const metOk=ps.length&&ps.every(p=>p.metres&&p.metres.acces);
   const et=[['Informations de la mission',[mission.client,mission.site,mission.adresse].filter(Boolean).join(' · ')||'à compléter',!!(mission.client&&mission.site&&mission.adresse),'infos'],
