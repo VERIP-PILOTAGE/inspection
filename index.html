@@ -114,7 +114,7 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
     <p class="muted" id="liaisonInfo"></p>
   </details>
 
-  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.7</footer>
+  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.8</footer>
 </section>
 
 <!-- ============ NOUVELLE ============ -->
@@ -129,6 +129,8 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
     <p class="muted" id="refInfo"></p>
     <label>Type de toiture</label>
     <div class="chips" id="nType"></div>
+    <label>Revêtement d'étanchéité</label>
+    <div class="chips" id="nRev"></div>
     <label>Protection</label>
     <div class="chips" id="nProt"></div>
   </div>
@@ -307,6 +309,7 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
     <label>Site / copropriété</label><input id="iSite">
     <label>Adresse</label><input id="iAdr">
     <label>Type de toiture</label><div class="chips" id="iType"></div>
+    <label>Revêtement d'étanchéité</label><div class="chips" id="iRev"></div>
     <label>Protection</label><div class="chips" id="iProt"></div>
   </div>
   <button class="big vert" onclick="enregInfos()"><span class="ic">💾</span>ENREGISTRER</button>
@@ -412,12 +415,60 @@ const BIB={
  "Émergence / sortie":["Collerette décollée","Absence de solin","Fissure en pied"],
  "Protection gravillons":["Déplacement / manque","Accumulation","Végétation"],
  "Trop-plein":["Absent","Obstrué","Mal positionné"],
- "Lanterneau / exutoire":["Costière dégradée","Joint défectueux","Bris de dôme"]
+ "Lanterneau / exutoire":["Costière dégradée","Joint défectueux","Bris de dôme"],
+ "Membrane PVC":["Migration des plastifiants / rigidification","Fissuration / craquelures","Retrait (traction sur relevés)","Soudure de recouvrement décollée","Perforation / poinçonnement","Déchirure","Contact incompatible (bitume, polystyrène)","Plissements","Soulèvement / arrachement au vent","Impact de grêle","Décoloration / farinage"],
+ "Membrane TPO / FPO":["Soudure de recouvrement décollée","Fissuration / craquelures (UV)","Retrait (traction sur relevés)","Perforation / poinçonnement","Déchirure","Décollement du collage","Plissements","Soulèvement / arrachement au vent","Contact incompatible (huiles, solvants, bitume)","Impact de grêle"],
+ "Membrane EPDM":["Bande de jonction décollée","Retrait aux angles et en rive","Décollement du collage","Perforation / poinçonnement","Déchirure","Soulèvement / arrachement au vent","Plissements","Contact incompatible (huiles, bitume)"],
+ "Soudures / recouvrements":["Soudure décollée / non continue","Recouvrement insuffisant","Brûlure de soudure","Absence de pastille sur fixation"],
+ "Fixations mécaniques":["Fixation arrachée / déboutonnée","Fixation saillante (perforation)","Densité de fixation insuffisante","Corrosion des fixations"],
+ "Tôles colaminées / rives":["Décollement membrane / tôle","Corrosion de la tôle","Fixation de la tôle défaillante","Relevé en tension"],
+ "Asphalte":["Fissures","Cloquage","Ramollissement / fluage","Faïençage / usure","Décollement des relevés"],
+ "Étanchéité liquide (SEL)":["Décollement / perte d'adhérence","Épaisseur insuffisante","Bulles / cratères","Usure / abrasion","Fissuration","Absence d'armature aux reprises"],
+ "Isolant":["Isolant humide / gorgé d'eau","Retrait / variation dimensionnelle","Écrasement / poinçonnement","Joints ouverts entre panneaux"],
+ "Protection carrelage":["Carreaux décollés / sonnent creux","Cisaillement / fissures","Joints de fractionnement absents","Joints périphériques absents","Végétation dans les joints","Flaches / pente insuffisante"],
+ "Protection béton":["Fissuration du béton","Joints absents / dégradés","Épaufrures / armatures apparentes","Flaches / pente insuffisante"],
+ "Protection enrobé (parking)":["Orniérage / arrachement","Fissures de l'enrobé","Joint de chaussée dégradé","Infiltration en pied de relevé","Absence de chasse-roue","Hydrocarbures au contact"],
+ "Toiture végétalisée / jardin":["Végétation indésirable / ligneux","Racines traversantes","Substrat insuffisant / érodé","Absence de zone stérile","Drainage colmaté","Regard de visite absent"],
+ "Platelage bois":["Lames dégradées / pourries","Lambourdes affaissées","Évacuations inaccessibles"],
+ "Bac acier (support)":["Corrosion","Déformation / flèche","Fixation du bac défaillante","Perforation du bac"],
+ "Support bois":["Panneaux dégradés / humides","Flèche / affaissement","Pourriture / champignons"]
 };
+/* Éléments proposés en premier selon le revêtement et la protection de la mission */
+const REV_ELEM={'PVC':['Membrane PVC','Soudures / recouvrements','Fixations mécaniques','Tôles colaminées / rives','Isolant'],'TPO':['Membrane TPO / FPO','Soudures / recouvrements','Fixations mécaniques','Tôles colaminées / rives','Isolant'],
+ 'EPDM':['Membrane EPDM','Soudures / recouvrements','Fixations mécaniques','Tôles colaminées / rives','Isolant'],'Asphalte':['Asphalte'],'SEL':['Étanchéité liquide (SEL)']};
+const PROT_ELEM={'Gravillons':['Protection gravillons'],'Carrelage':['Protection carrelage'],'Béton':['Protection béton'],'Enrobé':['Protection enrobé (parking)'],'Végétalisée':['Toiture végétalisée / jardin'],'Platelage':['Platelage bois']};
+const TYPE_ELEM={'Bac acier':['Bac acier (support)'],'Toiture bois':['Support bois'],'Terrasse jardin':['Toiture végétalisée / jardin'],'Parking':['Protection enrobé (parking)']};
+function cleRev(r){r=r||'';return /PVC/.test(r)?'PVC':/TPO|FPO/.test(r)?'TPO':/EPDM/.test(r)?'EPDM':/Asphalte/.test(r)?'Asphalte':/liquide|SEL/.test(r)?'SEL':/Bitume/.test(r)?'Bitume':'';}
+const pick=(M,v)=>Object.keys(M).filter(k=>(v||'').includes(k)).flatMap(k=>M[k]);
+function elementsPour(m){const prio=[...(REV_ELEM[cleRev(m&&m.revetement)]||[]),...pick(PROT_ELEM,m&&m.protection),...pick(TYPE_ELEM,m&&m.type)];
+  const base=["Relevé d'étanchéité","Évacuation EP","Partie courante","Acrotère","Joint de dilatation","Émergence / sortie","Trop-plein","Lanterneau / exutoire"];
+  return [...new Set([...prio,...base,...Object.keys(BIB)])];}
 const PRECO={"Obstruction":"Un curage de l'évacuation et la mise en place d'une crapaudine sont préconisés.",
  "Décollement":"Une vérification et une intervention corrective (recollage ou reprise du relevé) sont préconisées.",
  "Stagnation d'eau":"Une analyse des pentes et des évacuations est préconisée.",
- "Végétation":"Un désherbage et un nettoyage de la toiture sont préconisés."};
+ "Végétation":"Un désherbage et un nettoyage de la toiture sont préconisés.",
+ "Migration des plastifiants / rigidification":"Un prélèvement avec analyse en laboratoire (teneur en plastifiants, soudabilité) est préconisé ; une membrane rigidifiée ne se répare plus durablement et sa réfection est à prévoir.",
+ "Fissuration / craquelures":"Une analyse de l'état de vieillissement de la membrane et une réfection de la zone, voire de la totalité, sont préconisées.",
+ "Fissuration / craquelures (UV)":"Une analyse de l'état de vieillissement de la membrane et une réfection de la zone, voire de la totalité, sont préconisées.",
+ "Retrait (traction sur relevés)":"Une reprise des relevés avec reprise de la fixation en pied et compensation du retrait est préconisée.",
+ "Retrait aux angles et en rive":"Une reprise des relevés avec reprise de la fixation en pied et compensation du retrait est préconisée.",
+ "Soudure de recouvrement décollée":"Un contrôle des soudures à la pointe sèche puis la reprise des soudures défaillantes sont préconisés.",
+ "Soudure décollée / non continue":"Un contrôle des soudures à la pointe sèche puis la reprise des soudures défaillantes sont préconisés.",
+ "Bande de jonction décollée":"Une reprise des jonctions avec nettoyage, primaire et bande de jonction neuve est préconisée.",
+ "Perforation / poinçonnement":"La pose d'une pièce de réparation soudée et la recherche de la cause (circulation, fixation saillante) sont préconisées.",
+ "Contact incompatible (bitume, polystyrène)":"La mise en place d'un écran de séparation compatible entre la membrane PVC et le bitume ou le polystyrène est préconisée.",
+ "Contact incompatible (huiles, solvants, bitume)":"La suppression de la source de contact et la mise en place d'un écran de séparation sont préconisées.",
+ "Soulèvement / arrachement au vent":"Une vérification de la densité de fixation selon calcul au vent et un renforcement en rives et angles sont préconisés.",
+ "Fixation arrachée / déboutonnée":"Le remplacement des fixations et la pose de pastilles soudées, avec vérification du calcul au vent, sont préconisés.",
+ "Densité de fixation insuffisante":"Un renforcement des fixations en zones de rive et d'angle selon calcul au vent est préconisé.",
+ "Impact de grêle":"Un relevé des impacts, des pièces de réparation soudées et une déclaration à l'assureur sont préconisés.",
+ "Isolant humide / gorgé d'eau":"Des sondages et mesures d'humidité de l'isolant sont préconisés ; un isolant gorgé d'eau doit être remplacé.",
+ "Carreaux décollés / sonnent creux":"Une reprise ponctuelle du carrelage et une vérification de l'étanchéité sous-jacente sont préconisées.",
+ "Cisaillement / fissures":"La création de joints de fractionnement et périphériques et le contrôle de l'étanchéité sous la protection sont préconisés.",
+ "Joints périphériques absents":"La création de joints périphériques souples en pied de relevés est préconisée.",
+ "Joint de chaussée dégradé":"Le remplacement du joint de chaussée au droit du joint de dilatation est préconisé.",
+ "Absence de zone stérile":"La création d'une zone stérile en gravillons en périphérie et au droit des évacuations est préconisée.",
+ "Végétation indésirable / ligneux":"L'arrachage des ligneux et un entretien régulier de la toiture végétalisée sont préconisés."};
 const GRAV=['Mineur','À surveiller','Urgent'];
 
 /* ================= Navigation ================= */
@@ -440,8 +491,9 @@ async function go(s,enArriere){if(!enArriere&&ecran&&ecran!==s&&ecran!=='nouvell
   if(s==='estim')await renderEstim();}
 
 /* ================= Missions ================= */
-const TYPES=['Terrasse inaccessible','Terrasse accessible','Terrasse technique','Toiture végétalisée','Bac acier','Toiture bois'];
-const PROTS=['Gravillons','Dalles sur plots','Autoprotégée','Végétalisée','Carrelage','Béton','Enrobé (parking)','Sans protection'];
+const TYPES=['Terrasse inaccessible','Terrasse accessible','Terrasse technique','Toiture végétalisée','Terrasse jardin','Parking (circulable véhicules)','Bac acier','Toiture bois'];
+const REVS=['Bitume élastomère (SBS)','Bitume plastomère (APP)','Bitume ancien / multicouche','Asphalte','Membrane PVC-P','Membrane TPO / FPO','Membrane EPDM','Étanchéité liquide (SEL)','Non identifié (à sonder)'];
+const PROTS=['Gravillons','Dalles sur plots','Autoprotégée','Végétalisée','Carrelage','Béton','Enrobé (parking)','Platelage bois','Sans protection'];
 /* ---- Référentiel PILOTAGE : donneurs d'ordre et copropriétés (gardé sur l'appareil pour le hors connexion) ---- */
 const API_URL='https://script.google.com/macros/s/AKfycbzSdSAENRWgJz4IF07v59yo7m-o_wXmZ8X1QirBAZMPUAPQAN-rr2KNj5onqXw7WkNd/exec';
 let REF={donneurs:[],sites:[],le:null};
@@ -481,7 +533,7 @@ async function creerMission(){const cid=$('nClientSel').value;if(!cid){toast('Ch
   if(cid!=='__autre')$('nClient').value=(REF.donneurs.find(d=>d.id===cid)||{}).nom||'';
   const site=$('nSite').value.trim();if(!site){toast('Choisissez ou saisissez le site.');return;}
   const id=await numeroRapport();
-  mission={id,site,adresse:$('nAdr').value.trim(),client:$('nClient').value.trim(),clientId:cid==='__autre'?'':cid,typeClient:(REF.donneurs.find(d=>d.id===cid)||{}).type||'',type:$('nType').dataset.val,protection:$('nProt').dataset.val,
+  mission={id,site,adresse:$('nAdr').value.trim(),client:$('nClient').value.trim(),clientId:cid==='__autre'?'':cid,typeClient:(REF.donneurs.find(d=>d.id===cid)||{}).type||'',type:$('nType').dataset.val,revetement:$('nRev').dataset.val||'',protection:$('nProt').dataset.val,
     statut:'En cours',creeLe:now(),majLe:now(),sync:'local',plans:[]};
   await put('missions',mission);marqueSauve();['nSite','nAdr','nClient'].forEach(i=>$(i).value='');go('inspection');}
 async function renderMissions(){const ms=(await all('missions')).filter(m=>!m.supprime).sort((a,b)=>b.majLe.localeCompare(a.majLe));
@@ -496,7 +548,7 @@ async function toucherMission(){mission.majLe=now();await put('missions',mission
 const urls=new Map();
 async function blobURL(id){if(urls.has(id))return urls.get(id);const b=await get('blobs',id);if(!b)return '';const u=URL.createObjectURL(b.blob);urls.set(id,u);return u;}
 async function renderInspection(){afficherGuide('guideI');$('titre').textContent=mission.id;$('iTitre').textContent=mission.site;
-  $('iInfo').textContent=[mission.adresse,mission.client,mission.type,mission.protection].filter(Boolean).join(' · ');
+  $('iInfo').textContent=[mission.adresse,mission.client,mission.type,mission.revetement,mission.protection].filter(Boolean).join(' · ');
   const its=(await itemsOf(mission.id)).filter(i=>!i.supprime).sort((a,b)=>b.creeLe.localeCompare(a.creeLe));
   const nb={photo:0,defaut:0,sondage:0,observation:0};its.forEach(i=>nb[i.type]++);
   const score=Math.min(100,(nb.photo+nb.defaut*3+nb.sondage*3+nb.observation*2)*5);$('iJauge').style.width=score+'%';
@@ -576,7 +628,7 @@ function texteDefaut(){const e=$('dElem').dataset.val,d=$('dDes').dataset.val,l=
   $('dObs').value=`${d} constaté(e) sur l'élément « ${e} »${l?' ('+l+')':''}${quant}.`;
   $('dPreco').value=PRECO[d]||'Une vérification et une intervention corrective sont préconisées.';}
 function ouvrirDefaut(){nouveauBrouillon('d','defaut');
-  chips('dElem',Object.keys(BIB),false,v=>{chips('dDes',BIB[v]||[],false,()=>{texteDefaut();sauverBrouillon();});sauverBrouillon();});
+  chips('dElem',elementsPour(mission),false,v=>{chips('dDes',BIB[v]||[],false,()=>{texteDefaut();sauverBrouillon();});sauverBrouillon();});
   $('dDes').innerHTML='<span class="muted">Choisissez d\'abord l\'élément.</span>';chips('dGrav',GRAV,false,sauverBrouillon);
   ['dLoc','dQte','dObs','dPreco'].forEach(i=>$(i).value='');$('dThumbs').innerHTML='';go('defaut');}
 $('dLoc').addEventListener('change',texteDefaut);$('dQte').addEventListener('change',texteDefaut);$('dUnite').addEventListener('change',texteDefaut);
@@ -809,7 +861,63 @@ const RISQUES={'Décollement':"un relevé décollé laisse l'eau passer derrièr
  'Stagnation d\'eau':"l'eau stagnante accélère le vieillissement du revêtement et surcharge la structure",'Cloquage':"les cloques fragilisent le revêtement et finissent par se percer",
  'Végétation':"les racines perforent l'étanchéité",'Hauteur insuffisante':"un relevé trop bas (moins de 15 cm au-dessus de la protection) ne protège pas contre les remontées d'eau",
  'Platine décollée':"une platine décollée laisse l'eau s'infiltrer autour de l'évacuation",'Couvertine absente / déformée':"sans couvertine, l'eau pénètre en tête d'acrotère et derrière les relevés",
- 'Joint dégradé':"un joint dégradé laisse l'eau pénétrer dans la maçonnerie",'Absence de crapaudine':"sans crapaudine, les débris obstruent l'évacuation",'Usure / faïençage':"le revêtement en fin de vie perd son étanchéité"};
+ 'Joint dégradé':"un joint dégradé laisse l'eau pénétrer dans la maçonnerie",'Absence de crapaudine':"sans crapaudine, les débris obstruent l'évacuation",'Usure / faïençage':"le revêtement en fin de vie perd son étanchéité",
+ 'Migration des plastifiants / rigidification':"la perte des plastifiants (accélérée par la chaleur et le soleil) rend le PVC cassant : il se fissure et ne peut plus être soudé de façon fiable, ce qui annonce la fin de vie de la membrane",
+ 'Fissuration / craquelures':"des craquelures traversantes dans une membrane monocouche laissent passer l'eau directement, sans seconde couche de secours",
+ 'Fissuration / craquelures (UV)':"des craquelures traversantes dans une membrane monocouche laissent passer l'eau directement, sans seconde couche de secours",
+ 'Retrait (traction sur relevés)':"le retrait de la membrane la met en tension sur les relevés : elle se décolle en pied, « pont » dans les angles et finit par se déchirer",
+ 'Retrait aux angles et en rive':"le retrait de la membrane la met en tension sur les relevés : elle se décolle en pied, « pont » dans les angles et finit par se déchirer",
+ 'Soudure de recouvrement décollée':"une soudure ouverte est une entrée d'eau directe ; sur un monocouche, l'eau circule ensuite sous la membrane et ressort loin du point d'entrée",
+ 'Soudure décollée / non continue':"une soudure ouverte est une entrée d'eau directe ; sur un monocouche, l'eau circule ensuite sous la membrane et ressort loin du point d'entrée",
+ 'Recouvrement insuffisant':"un recouvrement trop court ne garantit pas une largeur de soudure suffisante et cède sous les efforts du vent",
+ 'Brûlure de soudure':"une soudure brûlée fragilise la membrane au droit du recouvrement et crée une amorce de rupture",
+ 'Absence de pastille sur fixation':"une fixation non recouverte perce la membrane et laisse l'eau atteindre l'isolant",
+ 'Bande de jonction décollée':"une jonction EPDM décollée ouvre la membrane sur toute sa longueur et laisse l'eau passer sous le revêtement",
+ 'Perforation / poinçonnement':"une perforation, même petite, laisse entrer l'eau qui se répand sous la membrane et mouille l'isolant",
+ 'Déchirure':"une déchirure crée un point d'entrée direct de l'eau et s'agrandit sous l'effet du vent et des dilatations",
+ 'Contact incompatible (bitume, polystyrène)':"au contact du bitume ou du polystyrène, le PVC perd ses plastifiants (migration) : il durcit puis se fissure",
+ 'Contact incompatible (huiles, solvants, bitume)':"les huiles, solvants et produits bitumineux attaquent chimiquement la membrane et la font gonfler ou se fragiliser",
+ 'Contact incompatible (huiles, bitume)':"les huiles et produits bitumineux attaquent l'EPDM et dégradent les collages",
+ 'Décollement du collage':"une membrane mal collée se soulève au vent et fatigue ses soudures et ses relevés",
+ 'Plissements':"les plis gênent l'écoulement, s'usent par frottement et mettent les soudures en tension",
+ 'Soulèvement / arrachement au vent':"une membrane qui se soulève sous la dépression du vent arrache ses fixations et peut être emportée, ce qui met immédiatement le bâtiment hors d'eau",
+ 'Impact de grêle':"la grêle perce ou fissure la membrane, surtout lorsqu'elle est vieillie et rigidifiée",
+ 'Décoloration / farinage':"le farinage traduit le vieillissement de surface sous UV et annonce une perte de souplesse",
+ 'Fixation arrachée / déboutonnée':"une fixation arrachée ne retient plus la membrane, qui risque de se soulever au vent, et laisse souvent un trou",
+ 'Fixation saillante (perforation)':"une tête de fixation saillante perce la membrane par poinçonnement lors des passages",
+ 'Densité de fixation insuffisante':"une densité de fixation inférieure au calcul au vent expose la toiture à l'arrachement lors d'une tempête",
+ 'Corrosion des fixations':"des fixations corrodées perdent leur résistance à l'arrachement",
+ 'Décollement membrane / tôle':"un décollement entre la membrane et la tôle colaminée ouvre la tête du relevé à l'eau",
+ 'Corrosion de la tôle':"la corrosion de la tôle colaminée fait perdre l'adhérence de la membrane soudée dessus",
+ 'Fixation de la tôle défaillante':"une tôle mal fixée se déforme et arrache la membrane soudée",
+ 'Relevé en tension':"un relevé en tension se décolle en pied et se déchire dans les angles",
+ 'Fissures':"une fissure de l'asphalte laisse l'eau atteindre le support",'Ramollissement / fluage':"l'asphalte qui flue à la chaleur glisse sur les relevés et s'amincit",
+ 'Faïençage / usure':"le revêtement usé et faïencé a perdu son épaisseur et son étanchéité",'Décollement des relevés':"un relevé décollé laisse l'eau passer derrière l'étanchéité",
+ "Décollement / perte d'adhérence":"un SEL qui n'adhère plus laisse l'eau circuler entre le film et le support",'Épaisseur insuffisante':"un film trop mince s'use et se perce rapidement, notamment sous la circulation",
+ 'Bulles / cratères':"les bulles et cratères sont des points faibles qui se percent",'Usure / abrasion':"l'usure de la couche de circulation expose puis détruit la couche d'étanchéité",
+ 'Fissuration':"une fissure du film ouvre un passage direct à l'eau","Absence d'armature aux reprises":"sans armature, les reprises et les angles se fissurent aux mouvements du support",
+ "Isolant humide / gorgé d'eau":"un isolant mouillé perd son pouvoir isolant, alourdit la toiture, se tasse et peut provoquer condensation et moisissures",
+ 'Retrait / variation dimensionnelle':"le retrait de l'isolant (notamment polystyrène) crée des joints ouverts qui marquent et fatiguent la membrane",
+ 'Écrasement / poinçonnement':"un isolant écrasé crée des flaches et expose la membrane au poinçonnement",'Joints ouverts entre panneaux':"les joints ouverts créent des ponts thermiques et des points de rupture de la membrane",
+ 'Carreaux décollés / sonnent creux':"des carreaux décollés signalent un défaut de la chape ou de l'étanchéité dessous et deviennent dangereux pour les usagers",
+ 'Cisaillement / fissures':"sans joints suffisants, la dilatation du carrelage cisaille l'étanchéité sous-jacente, en particulier en pied de relevé",
+ 'Joints de fractionnement absents':"sans joints de fractionnement, la protection dure se fissure et cisaille l'étanchéité",'Joints périphériques absents':"sans joint périphérique, la protection dure pousse sur les relevés et les arrache",
+ 'Végétation dans les joints':"les racines traversent les joints et perforent l'étanchéité sous la protection",'Flaches / pente insuffisante':"l'eau stagnante accélère le vieillissement et s'infiltre par le moindre défaut",
+ 'Fissuration du béton':"les fissures de la dalle laissent passer l'eau et les sels vers l'étanchéité",'Joints absents / dégradés':"des joints défaillants laissent l'eau atteindre l'étanchéité et cisaillent celle-ci",
+ 'Épaufrures / armatures apparentes':"les armatures apparentes corrodent et font éclater le béton",
+ 'Orniérage / arrachement':"l'enrobé dégradé ne protège plus l'étanchéité du poinçonnement par les véhicules","Fissures de l'enrobé":"les fissures de l'enrobé conduisent l'eau et les hydrocarbures jusqu'à l'étanchéité",
+ 'Joint de chaussée dégradé':"un joint de chaussée défaillant au droit du joint de dilatation provoque des infiltrations directes dans les niveaux inférieurs",
+ 'Infiltration en pied de relevé':"l'eau pénètre au raccord entre l'enrobé et le relevé, point le plus sollicité d'un parking",'Absence de chasse-roue':"sans chasse-roue, les véhicules heurtent et détruisent les relevés",
+ 'Hydrocarbures au contact':"les hydrocarbures dissolvent les liants bitumineux et dégradent l'étanchéité",
+ 'Végétation indésirable / ligneux':"les racines des ligneux perforent l'étanchéité, même anti-racines",'Racines traversantes':"des racines ont déjà traversé ou atteint l'étanchéité",
+ 'Substrat insuffisant / érodé':"le substrat trop mince n'assure plus la protection de l'étanchéité",'Absence de zone stérile':"sans zone stérile, la végétation envahit relevés et évacuations",
+ 'Drainage colmaté':"un drainage colmaté met la toiture en charge d'eau et surcharge la structure",'Regard de visite absent':"sans regard de visite, les évacuations ne peuvent être ni contrôlées ni curées",
+ 'Lames dégradées / pourries':"les lames pourries sont dangereuses pour les usagers et retiennent l'humidité",'Lambourdes affaissées':"des lambourdes affaissées poinçonnent l'étanchéité et créent des flaches",
+ 'Évacuations inaccessibles':"des évacuations inaccessibles ne peuvent pas être entretenues et finissent obstruées",
+ 'Corrosion':"la corrosion du bac acier réduit sa résistance et finit par perforer le support",'Déformation / flèche':"un bac déformé crée des flaches et fatigue l'étanchéité",
+ 'Fixation du bac défaillante':"un bac mal fixé se soulève et arrache l'étanchéité",'Perforation du bac':"un bac perforé ne porte plus l'isolant et l'étanchéité",
+ 'Panneaux dégradés / humides':"un support bois humide pourrit et perd sa capacité portante",'Flèche / affaissement':"un support affaissé crée des flaches et des contraintes sur l'étanchéité",
+ 'Pourriture / champignons':"la pourriture détruit le support bois et peut gagner la charpente"};
 function raisonAuto(it){const r=RISQUES[it.desordre]||"ce désordre compromet la durabilité de l'étanchéité";
   return `Désordre ${it.code||''} : ${(it.desordre||'').toLowerCase()} constaté(e) sur l'élément « ${it.element} »${it.localisation?' ('+it.localisation+')':''}${it.quantite?', sur environ '+it.quantite+' '+(it.unite||''):''}. Raison : ${r}.`;}
 const eur=n=>(n==null||isNaN(n))?'—':n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
@@ -885,7 +993,23 @@ $('s-estim').addEventListener('change',async ev=>{const c=ev.target.closest('.li
   let v=ev.target.value;if(k==='raison'){l.raison=v;await majEstim();return;}if(k==='qte'||k==='pu')v=v===''?null:Number(String(v).replace(',','.'));if(k==='annee')v=Number(v);l[k]=v;await majEstim();});
 function nouvelleLigne(o){const e=E();return Object.assign({id:uid('LG'),scen:e.scen,annee:new Date().getFullYear(),toiture:toitures()[0],cat:'recommande',nature:'Définitive',etendue:'Partielle',raison:''},o);}
 const PROT_LIGNES={'Gravillons':[['P04.1.01',"la protection en gravillons doit être déplacée pour accéder à l'étanchéité"],['P04.2.07',"la protection en gravillons doit être remise en place pour protéger l'étanchéité des UV et du vent"]],
- 'Dalles sur plots':[['P03.1.01',"les dalles sur plots doivent être déposées pour accéder à l'étanchéité"],['P03.2.07',"les dalles doivent être reposées après travaux"]]};
+ 'Dalles sur plots':[['P03.1.01',"les dalles sur plots doivent être déposées pour accéder à l'étanchéité"],['P03.2.07',"les dalles doivent être reposées après travaux"]],
+ 'Carrelage':[['P19.01',"le carrelage et sa chape doivent être déposés pour accéder à l'étanchéité"],['P19.03',"une chape de protection doit être refaite sur l'étanchéité réparée"],['P19.04',"le carrelage doit être reposé après travaux"],['P19.06',"des joints de fractionnement et périphériques doivent être créés pour ne plus cisailler l'étanchéité"]],
+ 'Béton':[['P20.01',"la dalle de protection doit être démolie au droit de l'intervention"],['P20.02',"la protection béton doit être reconstituée sur couche de désolidarisation"]],
+ 'Enrobé':[['P21.01',"l'enrobé doit être raboté pour accéder à l'étanchéité"],['P21.03',"l'enrobé de protection doit être reconstitué pour supporter la circulation"]],
+ 'Végétalisée':[['P22.01',"le substrat et la végétation doivent être déposés pour accéder à l'étanchéité"],['P22.05',"le substrat doit être remis en place après travaux"]],
+ 'Platelage':[['P23.01',"le platelage doit être déposé pour accéder à l'étanchéité"],['P23.02',"le platelage doit être reposé après travaux"]]};
+/* Réfection complète : dépose de la protection + complexe selon le revêtement + repose de la protection */
+const DEPOSE_PROT={'Gravillons':['P04.1.01'],'Dalles sur plots':['P03.1.01'],'Carrelage':['P19.01'],'Béton':['P20.01'],'Enrobé':['P21.01'],'Végétalisée':['P22.01'],'Platelage':['P23.01']};
+const REPOSE_PROT={'Gravillons':['P04.2.07'],'Dalles sur plots':['P03.2.07'],'Carrelage':['P19.02','P19.03','P19.04','P19.05','P19.06'],'Béton':['P13.03','P20.02','P20.03'],'Enrobé':['P21.03','P21.06'],'Végétalisée':['P22.03','P22.04','P22.05','P22.06','P22.07','P22.08'],'Platelage':['P23.02','P23.04']};
+function refectionRev(){const k=cleRev(mission.revetement);const prot=mission.protection||'';const lourde=Object.keys(DEPOSE_PROT).some(x=>prot.includes(x));
+  let c=null;if(PREFIXE_REV[k]){const P=PREFIXE_REV[k];c=[P+'.1.01',P+'.1.02',P+'.2.01',P+'.2.02',P+'.2.03',lourde?P+'.2.05':P+'.2.04',P+'.2.06',P+'.2.07',P+'.2.08',P+'.2.09',P+'.3.03'].concat(lourde?[]:[P+'.2.10']);}
+  else if(k==='Asphalte')c=['P17.01','P17.02','P17.03'];else if(k==='SEL')c=['P18.01',/Parking/.test(mission.type||'')||prot.includes('Enrobé')?'P18.03':'P18.02','P18.04','P18.06'];
+  else if(prot.includes('Enrobé'))c=['P03.1.02','P03.1.03','P21.02','P06.04','P06.05'];
+  else if(prot.includes('Végétalisée'))c=['P03.1.02','P03.1.03','P06.01','P06.02','P22.02','P06.04','P06.05'];
+  else if(lourde&&!Object.keys(REFECTION).some(x=>prot.includes(x)))c=['P03.1.02','P03.1.03','P06.01','P06.02','P06.03','P06.04','P06.05','P06.06'];
+  if(!c)return null;if(/Parking/.test(mission.type||'')&&!prot.includes('Enrobé')&&k!=='SEL')c=c.concat(['P21.02']);
+  const kp=Object.keys(DEPOSE_PROT).find(x=>prot.includes(x));return [...(kp?DEPOSE_PROT[kp]:[]),...c,...(kp?REPOSE_PROT[kp]:[])];}
 const REFECTION={'Gravillons':['P04.1.01','P04.1.02','P04.1.03','P04.2.01','P04.2.02','P04.2.03','P04.2.04','P04.2.05','P04.2.11','P04.2.13'],
  'Dalles sur plots':['P03.1.01','P03.1.02','P03.1.03','P03.2.01','P03.2.02','P03.2.03','P03.2.04','P03.2.05','P03.2.07','P03.2.12'],
  'Autoprotégée':['P07.01','P07.02','P07.09','P07.10','P07.11','P07.13','P07.15','P07.17']};
@@ -894,17 +1018,17 @@ function surfaceToiture(t){const p=(mission.plans||[]).find(x=>x.toiture===t);if
 function perimetreToiture(t){const p=(mission.plans||[]).find(x=>x.toiture===t);if(p&&p.metres&&p.metres.perimetreSaisi)return p.metres.perimetreSaisi;if(!p||!p.echelle)return null;
   const z=(mission.reperes||[]).filter(r=>r.planId===p.id&&r.type==='Z'&&!r.supprime);return z.length?Math.round(z.reduce((a,r)=>a+(r.perimetre||0),0)*10)/10:null;}
 function metresDe(t){const p=(mission.plans||[]).find(x=>x.toiture===t);return (p&&p.metres)||{};}
-async function scenariosAuto(){const e=E();const prot=mission.protection||'';const cle=Object.keys(REFECTION).find(k=>prot.includes(k)||(k==='Autoprotégée'&&/Autoprot|Sans/.test(prot)));
+async function scenariosAuto(){const e=E();const prot=mission.protection||'';const rv=refectionRev();const cle=rv?'rev':Object.keys(REFECTION).find(k=>prot.includes(k)||(k==='Autoprotégée'&&/Autoprot|Sans/.test(prot)));
   if(!e.lignes.some(l=>l.scen==='A')){toast('Proposez d\'abord les préconisations (scénario A).');return;}
   e.scenarios[0].nom='Réparations ciblées (partielles)';
-  if(!cle){toast('Indiquez la protection de la toiture (gravillons, dalles sur plots, autoprotégée) pour proposer une réfection complète adaptée.');return;}
+  if(!cle){toast('Indiquez le revêtement et la protection de la toiture (Infos de la mission) pour proposer une réfection complète adaptée.');return;}
   let b=e.scenarios.find(x=>x.nom.startsWith('Réfection complète'));if(!b){b={id:String.fromCharCode(65+e.scenarios.length),nom:'Réfection complète (définitive)'};e.scenarios.push(b);}
   e.lignes=e.lignes.filter(l=>l.scen!==b.id);
   for(const t of toitures()){const S=surfaceToiture(t),P=perimetreToiture(t);
-    for(const code of REFECTION[cle]){const x=biblio().find(y=>y.code===code);if(!x)continue;const M=metresDe(t);const nbEP=(mission.reperes||[]).filter(r=>r.type==='EP'&&!r.supprime&&toitureDe(r.id)===t).length||M.nbEP||0;
+    for(const code of (cle==='rev'?rv:REFECTION[cle])){const x=biblio().find(y=>y.code===code);if(!x)continue;const M=metresDe(t);const nbEP=(mission.reperes||[]).filter(r=>r.type==='EP'&&!r.supprime&&toitureDe(r.id)===t).length||M.nbEP||0;
       const q=/trop plein/i.test(x.des)?(M.nbTP||null):/évacuation/i.test(x.des)&&x.unite==='u'?(nbEP||null):/gravillons|dalles/i.test(x.des)&&x.unite==='m²'?(M.protectionSurf||S):x.unite==='m²'?S:x.unite==='ml'?P:x.unite==='ens'?1:null;
       e.lignes.push(Object.assign(nouvelleLigne({code,designation:x.des,unite:x.unite,qte:q,pu:x.pu,puLib:x.pu,toiture:t,cat:'recommande',nature:'Définitive',etendue:'Complète',
-        raison:`Réfection complète adaptée à une étanchéité sous protection « ${prot} » : elle traite durablement l'ensemble des désordres relevés au lieu de réparations successives.`+(q==null&&x.unite!=='u'?' Quantité à mesurer (étalonnez le plan et dessinez la zone de toiture).':'')}),{scen:b.id}));}}
+        raison:`Réfection complète adaptée au revêtement « ${mission.revetement||'non précisé'} » sous protection « ${prot} » : elle traite durablement l'ensemble des désordres relevés au lieu de réparations successives.`+(q==null&&x.unite!=='u'?' Quantité à mesurer (étalonnez le plan et dessinez la zone de toiture).':'')+(x.pu==null?' Prix à renseigner dans la bibliothèque de prix.':'')}),{scen:b.id}));}}
   e.scen=b.id;await majEstim();toast('Scénario '+b.id+' créé : comparez-le au scénario A.');}
 $('eRech').addEventListener('input',()=>{const q=$('eRech').value.trim().toLowerCase();if(q.length<2){$('eRes').innerHTML='';return;}
   const r=biblio().filter(x=>(x.code+' '+x.des+' '+x.poste+' '+x.sous).toLowerCase().includes(q)).slice(0,12);
@@ -914,15 +1038,31 @@ async function ajoutLigne(code,extra){const x=biblio().find(b=>b.code===code);E(
 async function ligneLibre(){const d=prompt('Désignation du poste');if(!d)return;E().lignes.push(nouvelleLigne({code:'',designation:d,unite:'u',qte:null,pu:null,puLib:null}));await majEstim();}
 async function supprLigne(id){const e=E();const i=e.lignes.findIndex(l=>l.id===id);const l=e.lignes.splice(i,1)[0];await majEstim();toast('Poste retiré',async()=>{e.lignes.splice(i,0,l);await majEstim();});}
 const CORRESP=[[/Relevé/,/./,['P02.2.02','P02.2.05']],[/Évacuation EP/,/Platine|crapaudine|Sous-dim/,['P04.2.05']],[/Évacuation EP/,/Stagnation/,['P02.2.04']],[/Partie courante/,/./,['P02.1.01']],
- [/Acrotère/,/Couvertine/,['P10.08']],[/Acrotère/,/Fissure/,['P09.04']],[/Joint de dilatation/,/./,['P03.2.10']],[/Émergence/,/./,['P10.11']],[/Trop-plein/,/./,['P04.2.06']],[/Protection gravillons/,/./,['P04.2.11']]];
+ [/Acrotère/,/Couvertine/,['P10.08']],[/Acrotère/,/Fissure/,['P09.04']],[/Joint de dilatation/,/./,['P03.2.10']],[/Émergence/,/./,['P10.11']],[/Trop-plein/,/./,['P04.2.06']],[/Protection gravillons/,/./,['P04.2.11']],
+ [/Membrane (PVC|TPO|EPDM)|Soudures/,/Soudure|Bande de jonction|Recouvrement|Brûlure/,['R.3.03','R.3.01']],[/Membrane (PVC|TPO|EPDM)|Soudures/,/Perforation|Déchirure|grêle|pastille/,['R.3.02']],
+ [/Membrane (PVC|TPO|EPDM)/,/Migration|Fissuration|Décoloration/,['P25.04']],[/Membrane (PVC|TPO|EPDM)/,/Retrait/,['R.2.06']],[/Membrane (PVC|TPO|EPDM)/,/Contact incompatible/,['R.2.01']],
+ [/Membrane (PVC|TPO|EPDM)/,/Soulèvement/,['P25.05','R.2.10']],[/Fixations/,/arrachée|saillante|Corrosion/,['R.3.04']],[/Fixations/,/Densité/,['P25.05','R.2.10']],
+ [/Tôles colaminées/,/./,['R.2.07']],[/Asphalte/,/Fissures/,['P17.04']],[/Asphalte/,/Cloquage/,['P17.05']],[/Asphalte/,/relevés/,['P17.03']],
+ [/Étanchéité liquide/,/./,['P18.05']],[/Isolant/,/./,['P25.06','P25.02']],
+ [/carrelage/,/décollés|Cisaillement/,['P19.07']],[/carrelage/,/Joints/,['P19.06']],[/carrelage/,/Végétation/,['P19.08']],
+ [/béton/,/Fissuration/,['P20.04']],[/béton/,/Joints/,['P20.03']],[/béton/,/Épaufrures/,['P20.05']],
+ [/enrobé/,/Orniérage|Fissures/,['P21.04']],[/enrobé/,/Joint de chaussée/,['P21.05']],[/enrobé/,/chasse-roue|pied de relevé/,['P21.06']],
+ [/végétalisée/,/Végétation|Racines/,['P22.09']],[/végétalisée/,/zone stérile/,['P22.07']],[/végétalisée/,/Regard|Drainage/,['P22.08']],[/végétalisée/,/Substrat/,['P22.05']],
+ [/Platelage/,/Lames|Lambourdes/,['P23.03']],[/Platelage/,/Évacuations/,['P23.04']],
+ [/Bac acier/,/Corrosion/,['P24.01']],[/Bac acier/,/Perforation|Déformation/,['P24.02']],[/Bac acier/,/Fixation/,['P24.03']],[/Support bois/,/./,['P26.01']]];
+/* Points communs sur une membrane synthétique : réparation dans la même matière (soudable) */
+const CORRESP_SYN=[[/Relevé/,/./,['R.2.06']],[/Partie courante/,/Fissure|Cloquage|Usure/,['R.3.02']],[/Évacuation EP/,/Platine|Sous-dim/,['R.2.08']],[/Émergence/,/./,['R.2.09']]];
+/* R.x.xx = poste de la famille du revêtement de la mission (P14 PVC, P15 TPO/FPO, P16 EPDM) */
+const PREFIXE_REV={PVC:'P14',TPO:'P15',EPDM:'P16'};
+function codeRev(c,it){if(!c.startsWith('R.'))return c;const el=(it&&it.element)||'';const k=/TPO/.test(el)?'TPO':/EPDM/.test(el)?'EPDM':/PVC/.test(el)?'PVC':cleRev(mission.revetement);return (PREFIXE_REV[k]||'P14')+c.slice(1);}
 async function proposerLignes(){const e=E();const its=(await itemsOf(mission.id)).filter(i=>!i.supprime&&i.type==='defaut');let n=0;const an=new Date().getFullYear();const touchees=new Set();
   for(const it of its){if(e.lignes.some(l=>l.scen===e.scen&&l.repere===it.code))continue;const q=it.quantite?Number(String(it.quantite).replace(',','.')):null;
-    const m=CORRESP.find(c=>c[0].test(it.element||'')&&c[1].test(it.desordre||''));const t=toitureDe(it.code)||toitures()[0];touchees.add(t);
+    const m=(PREFIXE_REV[cleRev(mission.revetement)]?CORRESP_SYN:[]).concat(CORRESP).find(c=>c[0].test(it.element||'')&&c[1].test(it.desordre||''));const t=toitureDe(it.code)||toitures()[0];touchees.add(t);
     const g=it.gravite||'À surveiller';const cat=g==='Urgent'?'prioritaire':g==='Mineur'?'preventif':'prioritaire';const annee=g==='Urgent'?an:g==='Mineur'?an+2:an+1;
     const base={repere:it.code,toiture:t,cat,annee,etendue:'Partielle',nature:'Définitive',raison:raisonAuto(it)};
     if(g==='Urgent'){e.lignes.push(nouvelleLigne(Object.assign({},base,{code:'',designation:'Mesure conservatoire immédiate : mise hors d\'eau provisoire (colmatage ou bâchage) au droit du désordre '+it.code,unite:'Forfait',qte:1,pu:null,puLib:null,nature:'Mesure conservatoire',
       raison:raisonAuto(it)+' Le risque est immédiat : une mise hors d\'eau provisoire est nécessaire en attendant la réparation définitive.'})));n++;}
-    if(m)for(const code of m[2]){const x=biblio().find(b=>b.code===code);if(x){e.lignes.push(nouvelleLigne(Object.assign({},base,{code,designation:x.des,unite:x.unite,qte:x.unite==='u'?(q||1):q,pu:x.pu,puLib:x.pu})));n++;}}
+    if(m)for(const code of m[2].map(c=>codeRev(c,it))){const x=biblio().find(b=>b.code===code);if(x){e.lignes.push(nouvelleLigne(Object.assign({},base,{code,designation:x.des,unite:x.unite,qte:x.unite==='u'?(q||1):q,pu:x.pu,puLib:x.pu},x.pu==null?{raison:base.raison+' Prix à renseigner dans la bibliothèque de prix.'}:{})));n++;}}
     else{e.lignes.push(nouvelleLigne(Object.assign({},base,{code:'',designation:(it.preconisation||('Traitement : '+it.desordre)).replace(/ sont préconisés?\.?$/,''),unite:it.unite||'u',qte:q,pu:null,puLib:null})));n++;}}
   const prot=Object.keys(PROT_LIGNES).find(k=>(mission.protection||'').includes(k));
   if(prot)for(const t of touchees){for(const [code,why] of PROT_LIGNES[prot]){if(e.lignes.some(l=>l.scen===e.scen&&l.toiture===t&&l.code===code))continue;const x=biblio().find(b=>b.code===code);
@@ -1006,7 +1146,7 @@ async function afficherGuide(el){const [n,t,d,a]=await prochaineEtape();$(el).in
 async function renderRapport(){afficherGuide('guideR');$('titre').textContent=mission.id;const its=(await itemsOf(mission.id)).filter(i=>!i.supprime);const ph=await photosMission();
   const D=its.filter(i=>i.type==='defaut'),S=its.filter(i=>i.type==='sondage'),O=its.filter(i=>i.type==='observation');const e=mission.estim;const ps=mission.plans||[];
   const metOk=ps.length&&ps.every(p=>p.metres&&p.metres.acces);
-  const et=[['Informations de la mission',[mission.client,mission.site,mission.adresse].filter(Boolean).join(' · ')||'à compléter',!!(mission.client&&mission.site&&mission.adresse),'infos'],
+  const et=[['Informations de la mission',[mission.client,mission.site,mission.adresse,mission.revetement].filter(Boolean).join(' · ')||'à compléter',!!(mission.client&&mission.site&&mission.adresse&&mission.revetement),'infos'],
     ['Plans, vue aérienne et repères',ps.length?ps.length+' plan(s), '+(mission.reperes||[]).filter(r=>!r.supprime).length+' repère(s)':'aucun plan',ps.length>0,'plans'],
     ['Métrés des toitures',metOk?'complétés':'à compléter',!!metOk,'plans'],
     ['Constats : défauts, sondages, observations',D.length+' défaut(s), '+S.length+' sondage(s), '+O.length+' observation(s)',its.length>0,'inspection'],
@@ -1015,14 +1155,14 @@ async function renderRapport(){afficherGuide('guideR');$('titre').textContent=mi
   $('etapes').innerHTML=et.map(([t,d,ok,dest],i)=>`<div class="etape"><div class="n">${i+1}</div><div class="t"><b>${ok?'✅':'⚠️'} ${t}</b><br><span class="muted">${esc(d)}</span></div><button class="chip" onclick="go('${dest}')">Aller ›</button></div>`).join('');
   const pb=[];D.forEach(i=>{if(!(i.photos||[]).length)pb.push([`${i.code} : aucune photo`,`modifierItem('${i.id}')`]);if(!i.localisation&&!i.repere)pb.push([`${i.code} : pas de localisation`,`modifierItem('${i.id}')`]);if(!i.gravite)pb.push([`${i.code} : gravité non indiquée`,`modifierItem('${i.id}')`]);});
   S.forEach(i=>{if(!(i.photos||[]).length)pb.push([`${i.code} : sondage sans photo`,`modifierItem('${i.id}')`]);if(!i.composition)pb.push([`${i.code} : composition non relevée`,`modifierItem('${i.id}')`]);});
-  if(!ps.length)pb.push(['Aucun plan de toiture',"go('plans')"]);ps.forEach(p=>{if(!(p.metres&&p.metres.acces))pb.push([`${p.toiture} : métrés à compléter`,`planCourant='${p.id}';go('plans')`]);});
+  if(!mission.revetement)pb.push(['Revêtement d\'étanchéité non indiqué (PVC, TPO, EPDM, bitume…)',"go('infos')"]);if(!ps.length)pb.push(['Aucun plan de toiture',"go('plans')"]);ps.forEach(p=>{if(!(p.metres&&p.metres.acces))pb.push([`${p.toiture} : métrés à compléter`,`planCourant='${p.id}';go('plans')`]);});
   if(e&&e.type!=='technique'&&e.lignes.some(l=>l.pu==null))pb.push(['Postes sans prix dans l\'estimation',"go('estim')"]);
   if(e&&e.lignes.length&&!e.valide)pb.push(['Préconisations à valider',"go('estim')"]);
   $('controles').innerHTML=pb.length?pb.map(([t,a])=>`<div class="etape"><div class="t">🟠 ${esc(t)}</div><button class="chip" onclick="${a}">Corriger ›</button></div>`).join(''):'<div class="ok">✅ Aucun point bloquant.</div>';
   $('btnRouvrir').classList.toggle('hidden',mission.statut==='En cours');}
 function renderInfos(){$('iClient').value=mission.client||'';$('iSite').value=mission.site||'';$('iAdr').value=mission.adresse||'';
-  chips('iType',TYPES,false);chips('iProt',PROTS,false);selVal('iType',mission.type||'');selVal('iProt',mission.protection||'');}
-async function enregInfos(){Object.assign(mission,{client:$('iClient').value.trim(),site:$('iSite').value.trim(),adresse:$('iAdr').value.trim(),type:$('iType').dataset.val||mission.type,protection:$('iProt').dataset.val||mission.protection});
+  chips('iType',TYPES,false);chips('iRev',REVS,false);chips('iProt',PROTS,false);selVal('iType',mission.type||'');selVal('iRev',mission.revetement||'');selVal('iProt',mission.protection||'');}
+async function enregInfos(){Object.assign(mission,{client:$('iClient').value.trim(),site:$('iSite').value.trim(),adresse:$('iAdr').value.trim(),type:$('iType').dataset.val||mission.type,revetement:$('iRev').dataset.val||mission.revetement||'',protection:$('iProt').dataset.val||mission.protection});
   await toucherMission();toast('Informations enregistrées');retour();}
 async function rouvrir(){mission.statut='En cours';await toucherMission();toast('Inspection rouverte');renderRapport();}
 /* Modifier une saisie déjà enregistrée (défaut, sondage, observation, photo) */
@@ -1061,7 +1201,7 @@ async function terminer(){const its=(await itemsOf(mission.id)).filter(i=>!i.sup
 
 /* ================= Démarrage : reprise exacte de l'écran ================= */
 (async()=>{db=await openDB();majReseau();majStockage();
-  chips('nType',TYPES,false);chips('nProt',PROTS,false);await chargerRef();
+  chips('nType',TYPES,false);chips('nRev',REVS,false);chips('nProt',PROTS,false);await chargerRef();
   $('nClientSel').onchange=remplirSites;$('nSiteSel').onchange=choisirSite;setTimeout(()=>majRef(true),1500);
   const ls=localStorage.getItem('verip-last-save');if(ls)$('saved').textContent='💾 Enregistré automatiquement à '+hhmm(ls);
   if(!standalone&&/iPhone|iPad|Macintosh/.test(navigator.userAgent)&&'ontouchend' in document)
