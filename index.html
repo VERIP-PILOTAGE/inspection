@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="VERIP Inspect">
+<meta name="theme-color" content="#2871BA">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>VERIP Inspection</title>
+<style>
+:root{--bleu:#2871BA;--marine:#1A3A6B;--or:#C9A84C;--gris:#E8E8E8;--rouge:#EE0000;--vert:#4F9A00;--orange:#E07A1F}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#F4F6F9;font-family:Calibri,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#1d2433;font-size:17px}
+header{position:sticky;top:0;z-index:5;background:var(--marine);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px}
+header .l1{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header h1{font-size:19px;margin:0;font-weight:700;letter-spacing:.3px}
+header .sub{font-size:13px;opacity:.9;margin-top:4px;display:flex;gap:10px;flex-wrap:wrap}
+.pill{display:inline-block;border-radius:20px;padding:3px 10px;font-size:13px;font-weight:700}
+.on{background:#4F9A00}.off{background:var(--orange)}
+main{padding:14px 14px calc(env(safe-area-inset-bottom) + 90px);max-width:760px;margin:0 auto}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card h2{font-size:17px;margin:0 0 8px;color:var(--marine)}
+.big{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;border:0;border-radius:14px;padding:12px 16px;margin:0 0 10px;font-size:19px;font-weight:700;color:#fff;background:var(--bleu);text-align:left;font-family:inherit}
+.big:active{transform:scale(.98)}
+.big .ic{font-size:28px}
+.big.marine{background:var(--marine)}.big.or{background:var(--or);color:#1A3A6B}.big.vert{background:var(--vert)}.big.gris{background:#fff;color:var(--marine);border:2px solid var(--bleu)}
+.big.rouge{background:#fff;color:var(--rouge);border:2px solid var(--rouge)}
+label{display:block;font-weight:700;margin:12px 0 6px;color:var(--marine)}
+input,select,textarea{width:100%;font-size:18px;padding:12px;border:1.5px solid #c3cad6;border-radius:10px;font-family:inherit;background:#fff}
+textarea{min-height:110px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--bleu);background:#fff;color:var(--marine);border-radius:24px;padding:10px 14px;font-size:16px;font-weight:700}
+.chip.sel{background:var(--bleu);color:#fff}
+.item{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--gris)}
+.item:last-child{border-bottom:0}
+.item img{width:72px;height:72px;object-fit:cover;border-radius:8px;flex:none;background:var(--gris)}
+.item .t{flex:1;font-size:15px}
+.item .t b{color:var(--marine)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.d-gris{background:#9aa3b2}.d-orange{background:var(--orange)}.d-vert{background:var(--vert)}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.thumbs img{width:86px;height:86px;object-fit:cover;border-radius:8px}
+.muted{color:#5b6475;font-size:14px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);background:#1d2433;color:#fff;padding:12px 16px;border-radius:12px;font-size:16px;display:none;align-items:center;gap:14px;z-index:20;max-width:92vw}
+.toast button{background:var(--or);border:0;border-radius:8px;padding:8px 12px;font-weight:700;font-size:15px}
+.jauge{height:10px;background:var(--gris);border-radius:6px;overflow:hidden;margin-top:6px}.jauge>div{height:100%;background:var(--or)}
+.warn{background:#FFF4E5;border-left:5px solid var(--orange);padding:10px 12px;border-radius:8px;font-size:15px;margin-bottom:12px}
+.ok{background:#EEF7E6;border-left:5px solid var(--vert);padding:10px 12px;border-radius:8px;font-size:15px;margin-bottom:12px}
+.hidden{display:none!important}
+.back{background:none;border:0;color:#fff;font-size:16px;font-weight:700;padding:0}
+.plan{width:100%;border-radius:10px;border:1px solid var(--gris)}
+#planWrap{overflow:auto;max-height:62vh;border:1px solid #c3cad6;border-radius:10px;background:#fff;-webkit-overflow-scrolling:touch}
+#planBox{position:relative;width:100%}#planBox img{display:block;width:100%;user-select:none;-webkit-user-select:none}
+#planSvg{position:absolute;inset:0;width:100%;height:100%}
+.leg{display:flex;gap:8px;align-items:center;font-size:14px;padding:4px 0}
+.sw{width:14px;height:14px;border-radius:50%;flex:none}
+.ph{position:relative;display:inline-block}.ph b{position:absolute;left:4px;bottom:4px;background:rgba(26,58,107,.85);color:#fff;font-size:12px;padding:1px 5px;border-radius:5px}
+#annCanvas{width:100%;border-radius:10px;touch-action:none;background:#000}
+.sheet{position:fixed;left:0;right:0;bottom:0;background:#fff;z-index:15;border-radius:18px 18px 0 0;box-shadow:0 -4px 20px rgba(0,0,0,.25);padding:16px 16px calc(env(safe-area-inset-bottom) + 16px);max-height:75vh;overflow:auto}
+#calques .chip,#modes .chip{font-size:14px;padding:7px 10px;border-width:1.5px}
+table.fin{width:100%;border-collapse:collapse;font-size:14px}table.fin td,table.fin th{border-bottom:1px solid var(--gris);padding:6px 4px;text-align:left;vertical-align:top}
+table.fin th{background:var(--marine);color:#fff}table.fin .n{text-align:right;white-space:nowrap}table.fin tr.st td{background:#EAF1FA;font-weight:700}table.fin tr.tot td{background:var(--or);font-weight:700}
+.ligne{border:1.5px solid #c3cad6;border-radius:12px;padding:10px;margin-bottom:10px}.ligne .des{font-size:14px;margin-bottom:6px}.ligne input,.ligne select{font-size:16px;padding:8px}
+.ligne .row{gap:6px}.ligne label{font-size:13px;margin:4px 0 2px}.alerte{color:var(--rouge);font-weight:700}
+.indicatif{background:#FFF8E1;border:1.5px solid var(--or);border-radius:10px;padding:10px;font-size:14px;font-weight:700;color:#6b5200;margin-bottom:12px}
+.sans-argent .argent{display:none!important}
+.cat-prioritaire{border-left:6px solid #EE0000}.cat-recommande{border-left:6px solid #E07A1F}.cat-preventif{border-left:6px solid #2871BA}
+footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
+</style>
+</head>
+<body>
+<header>
+  <div class="l1">
+    <button class="back hidden" id="btnBack" onclick="go('missions')">‹ Missions</button>
+    <h1 id="titre">VERIP Inspection</h1>
+    <span class="pill" id="net">…</span>
+  </div>
+  <div class="sub"><span id="saved">💾 Aucune saisie pour l'instant</span><span id="persist"></span></div>
+</header>
+
+<main>
+<!-- ============ MISSIONS ============ -->
+<section id="s-missions">
+  <div id="resume"></div>
+  <button class="big or" onclick="go('nouvelle')"><span class="ic">➕</span>NOUVELLE INSPECTION</button>
+  <div class="card"><h2>Mes inspections sur cet appareil</h2><div id="listeMissions" class="muted">Aucune inspection.</div></div>
+  <div class="card">
+    <h2>Sauvegarde et transfert</h2>
+    <p class="muted">Pour terminer au bureau ou garder une copie : exporter le dossier complet (texte + photos) puis l'ouvrir sur l'autre appareil.</p>
+    <button class="big gris" onclick="importer()"><span class="ic">📥</span>IMPORTER UNE INSPECTION</button>
+    <input type="file" id="fImport" accept=".json,application/json" class="hidden">
+    <div id="stockage" class="muted"></div>
+  </div>
+  <div class="warn" id="pilotageInfo">Liaison avec VERIP PILOTAGE : <b>pas encore activée</b>. Les données restent sur cet appareil (voyant gris) jusqu'à son activation.</div>
+  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.1</footer>
+</section>
+
+<!-- ============ NOUVELLE ============ -->
+<section id="s-nouvelle" class="hidden">
+  <div class="card">
+    <h2>Nouvelle inspection</h2>
+    <label>Site / copropriété</label><input id="nSite" placeholder="ex. 26-27 Bd de la Gaye">
+    <label>Adresse</label><input id="nAdr" placeholder="ex. 13009 Marseille">
+    <label>Donneur d'ordre</label><input id="nClient" placeholder="ex. Syndic …">
+    <label>Type de toiture</label>
+    <div class="chips" id="nType"></div>
+    <label>Protection</label>
+    <div class="chips" id="nProt"></div>
+  </div>
+  <button class="big vert" onclick="creerMission()"><span class="ic">▶️</span>COMMENCER L'INSPECTION</button>
+</section>
+
+<!-- ============ INSPECTION ============ -->
+<section id="s-inspection" class="hidden">
+  <div class="card">
+    <h2 id="iTitre"></h2>
+    <div class="muted" id="iInfo"></div>
+    <div class="muted" style="margin-top:8px">Rapport en construction</div>
+    <div class="jauge"><div id="iJauge" style="width:0"></div></div>
+  </div>
+  <button class="big" onclick="prendrePhoto()"><span class="ic">📸</span>PRENDRE UNE PHOTO</button>
+  <button class="big" onclick="ouvrirDefaut()"><span class="ic">⚠️</span>SIGNALER UN DÉFAUT</button>
+  <button class="big" onclick="ouvrirSondage()"><span class="ic">🔍</span>RÉALISER UN SONDAGE</button>
+  <button class="big" onclick="ouvrirObs()"><span class="ic">🎤</span>DICTER UNE OBSERVATION</button>
+  <button class="big gris" onclick="go('plans')"><span class="ic">🗺️</span>PLANS ET REPÈRES</button>
+  <button class="big gris" onclick="go('photos')"><span class="ic">🖼️</span>TOUTES LES PHOTOS</button>
+  <button class="big gris" onclick="go('estim')"><span class="ic">🛠️</span>PRÉCONISATIONS ET ESTIMATION</button>
+  <input type="file" id="fPhoto" accept="image/*" capture="environment" class="hidden">
+  <div class="card"><h2>Saisies de cette inspection</h2><div id="listeItems" class="muted">Rien pour l'instant.</div></div>
+  <button class="big marine" onclick="exporter()"><span class="ic">📤</span>EXPORTER / ENVOYER AU BUREAU</button>
+  <button class="big vert" onclick="terminer()"><span class="ic">✅</span>TERMINER MON INSPECTION</button>
+</section>
+
+<!-- ============ DEFAUT ============ -->
+<section id="s-defaut" class="hidden">
+  <div class="card">
+    <h2>Signaler un défaut</h2>
+    <label>1. Élément</label><div class="chips" id="dElem"></div>
+    <label>2. Désordre</label><div class="chips" id="dDes"><span class="muted">Choisissez d'abord l'élément.</span></div>
+    <label>3. Localisation</label><input id="dLoc" placeholder="ex. acrotère nord, terrasse 3">
+    <div class="row">
+      <div><label>Quantité</label><input id="dQte" inputmode="decimal" placeholder="ex. 2"></div>
+      <div><label>Unité</label><select id="dUnite"><option>m</option><option>m²</option><option>u</option><option>ml</option></select></div>
+    </div>
+    <label>Gravité</label><div class="chips" id="dGrav"></div>
+    <label>4. Photos</label>
+    <button class="big gris" onclick="photoPour('d')"><span class="ic">📸</span>AJOUTER UNE PHOTO</button>
+    <div class="thumbs" id="dThumbs"></div>
+    <label>Observation (modifiable)</label><textarea id="dObs"></textarea>
+    <label>Préconisation (modifiable)</label><textarea id="dPreco"></textarea>
+  </div>
+  <button class="big vert" onclick="enregDefaut()"><span class="ic">💾</span>ENREGISTRER</button>
+  <button class="big rouge" onclick="annulerSaisie()"><span class="ic">✖</span>ANNULER</button>
+</section>
+
+<!-- ============ SONDAGE ============ -->
+<section id="s-sondage" class="hidden">
+  <div class="card">
+    <h2>Réaliser un sondage</h2>
+    <label>Localisation</label><input id="sLoc" placeholder="ex. terrasse 2, angle sud-est">
+    <label>Composition relevée (de haut en bas)</label>
+    <textarea id="sComp" placeholder="ex. gravillons 5 cm / bicouche élastomère / isolant PSE 60 mm / pare-vapeur / dalle béton"></textarea>
+    <label>Humidité de l'isolant</label><div class="chips" id="sHum"></div>
+    <label>Photos</label>
+    <button class="big gris" onclick="photoPour('s')"><span class="ic">📸</span>AJOUTER UNE PHOTO</button>
+    <div class="thumbs" id="sThumbs"></div>
+    <label>Résultat / remarques</label><textarea id="sRes"></textarea>
+  </div>
+  <button class="big vert" onclick="enregSondage()"><span class="ic">💾</span>ENREGISTRER</button>
+  <button class="big rouge" onclick="annulerSaisie()"><span class="ic">✖</span>ANNULER</button>
+</section>
+
+<!-- ============ OBSERVATION ============ -->
+<section id="s-obs" class="hidden">
+  <div class="card">
+    <h2>Dicter une observation</h2>
+    <p class="muted">Touchez la zone de texte, puis le 🎤 du clavier de l'iPhone et parlez. Exemple : « Acrotère nord, relevé décollé, environ deux mètres ».</p>
+    <textarea id="oBrut" placeholder="Votre dictée…"></textarea>
+    <button class="big gris" onclick="reformuler()"><span class="ic">✍️</span>METTRE EN TEXTE PROFESSIONNEL</button>
+    <label>Texte du rapport (modifiable)</label><textarea id="oPro"></textarea>
+    <button class="big gris" onclick="photoPour('o')"><span class="ic">📸</span>AJOUTER UNE PHOTO</button>
+    <div class="thumbs" id="oThumbs"></div>
+  </div>
+  <button class="big vert" onclick="enregObs()"><span class="ic">💾</span>ENREGISTRER</button>
+  <button class="big rouge" onclick="annulerSaisie()"><span class="ic">✖</span>ANNULER</button>
+</section>
+
+<!-- ============ PLANS ============ -->
+<section id="s-plans" class="hidden">
+  <div class="card">
+    <h2>Plans de la mission</h2>
+    <div class="chips" id="plSel"></div>
+    <button class="big gris" style="margin-top:10px" onclick="importPlan(false)"><span class="ic">📎</span>AJOUTER UN PLAN (PDF, image, vue aérienne)</button>
+    <input type="file" id="fPlan" accept="image/*,application/pdf" class="hidden">
+  </div>
+  <div id="planZone" class="hidden">
+    <div class="card">
+      <h2 id="plTitre"></h2>
+      <label style="margin-top:0">Afficher les calques</label><div class="chips" id="calques"></div>
+      <label>Je place sur le plan</label><div class="chips" id="modes"></div>
+      <p class="muted" id="modeAide"></p>
+      <div class="row" style="margin-bottom:8px"><button class="chip" onclick="zoom(-1)">➖ Réduire</button><button class="chip" onclick="zoom(1)">➕ Agrandir</button><button class="chip" onclick="importPlan(true)">🔄 Remplacer l'image</button></div>
+      <div class="row" style="margin-bottom:8px"><button class="chip" onclick="etalonner()">📏 Étalonner l'échelle</button><span class="muted" id="echInfo"></span></div>
+      <div id="planWrap"><div id="planBox"><img id="planImg" alt="plan"><svg id="planSvg" preserveAspectRatio="none"></svg></div></div>
+      <button class="big vert hidden" id="btnZone" style="margin-top:10px" onclick="fermerZone()"><span class="ic">✔️</span>TERMINER LA ZONE</button>
+    </div>
+    <div class="card"><h2>Légende (automatique)</h2><div id="legende"></div></div>
+  </div>
+  <button class="big marine" onclick="go('inspection')"><span class="ic">‹</span>RETOUR À L'INSPECTION</button>
+</section>
+
+<section id="s-estim" class="hidden">
+  <div class="indicatif argent">⚠️ Estimation indicative : elle ne constitue pas un devis contractuel.</div>
+  <div class="card">
+    <h2>Type de rapport</h2>
+    <div class="chips" id="eType"></div>
+    <p class="muted" id="eTypeAide"></p>
+  </div>
+  <div id="eFin">
+    <div class="card">
+      <h2>Paramètres</h2>
+      <div class="argent"><label style="margin-top:0">TVA</label><div class="chips" id="eTva"></div></div>
+      <label>Scénario de réparation affiché</label><div class="chips" id="eScen"></div>
+      <div class="row" style="margin-top:8px"><button class="chip" onclick="ajoutScenario()">➕ Nouveau scénario</button><button class="chip" onclick="renommerScenario()">✏️ Renommer</button><button class="chip" onclick="dupliquerScenario()">📄 Dupliquer</button></div>
+      <div class="argent"><label>Rapport client</label><div class="chips" id="eMasq"></div></div>
+    </div>
+    <button class="big or" onclick="proposerLignes()"><span class="ic">🪄</span>PROPOSER LES PRÉCONISATIONS DEPUIS LES DÉSORDRES</button>
+    <button class="big gris" onclick="scenariosAuto()"><span class="ic">⚖️</span>CRÉER LES SCÉNARIOS RÉPARATION / RÉFECTION COMPLÈTE</button>
+    <div class="card">
+      <h2>Ajouter une préconisation (bibliothèque)</h2>
+      <input id="eRech" placeholder="Rechercher : relevé, EP, couvertine, P04.2.05…">
+      <div id="eRes"></div>
+      <button class="chip" style="margin-top:8px" onclick="ligneLibre()">➕ Poste libre (hors bibliothèque)</button>
+    </div>
+    <div class="card"><h2 id="eLignesT">Postes du scénario</h2><div id="eLignes"></div></div>
+    <div class="card"><h2 id="eSynthT">Synthèse</h2><div id="eSynth"></div></div>
+    <div class="card"><h2>Comparaison des scénarios</h2><div id="eComp"></div></div>
+    <div class="card"><h2>Programme pluriannuel de travaux</h2><div id="ePluri"></div></div>
+    <div class="card" id="eValid"></div>
+    <button class="big marine argent" onclick="exportExcel()"><span class="ic">📊</span>EXPORT EXCEL</button>
+    <div class="card argent">
+      <h2>Bibliothèque de prix</h2>
+      <p class="muted">Reprise du catalogue VERIP PILOTAGE. Un prix modifié ici sert pour les prochaines estimations. Un prix modifié dans un poste ne vaut que pour ce chantier.</p>
+      <input id="bRech" placeholder="Rechercher dans la bibliothèque…"><div id="bRes"></div>
+    </div>
+  </div>
+  <button class="big marine" onclick="go('inspection')"><span class="ic">‹</span>RETOUR À L'INSPECTION</button>
+</section>
+
+<section id="s-photos" class="hidden">
+  <div class="card">
+    <h2>Photographies de la mission</h2>
+    <p class="muted">Touchez une photo pour l'annoter. Filtrer par repère :</p>
+    <div class="chips" id="phFiltre"></div>
+    <div class="thumbs" id="phListe" style="margin-top:12px"></div>
+  </div>
+  <button class="big gris" onclick="document.getElementById('fMulti').click()"><span class="ic">📥</span>IMPORTER DES PHOTOS (plusieurs)</button>
+  <input type="file" id="fMulti" accept="image/*" multiple class="hidden">
+  <button class="big marine" onclick="go('inspection')"><span class="ic">‹</span>RETOUR À L'INSPECTION</button>
+</section>
+
+<section id="s-annot" class="hidden">
+  <div class="card">
+    <h2 id="annTitre">Annoter</h2>
+    <div class="chips" id="annOutils"></div>
+    <p class="muted">L'original est conservé intact. Les annotations s'enregistrent sur une copie.</p>
+    <canvas id="annCanvas"></canvas>
+    <label>Légende technique</label><textarea id="annLegende"></textarea>
+    <button class="chip" onclick="legendeAuto()">✍️ Proposer une légende</button>
+  </div>
+  <button class="big vert" onclick="enregAnnot()"><span class="ic">💾</span>ENREGISTRER</button>
+  <button class="big rouge" onclick="go(retourAnnot)"><span class="ic">✖</span>ANNULER</button>
+</section>
+</main>
+
+<div class="sheet hidden" id="sheet"></div>
+<div class="toast" id="toast"><span id="toastTxt"></span><button id="toastBtn">ANNULER</button></div>
+
+<script src="catalogue.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.2/dist/jszip.min.js" crossorigin="anonymous"></script>
+<script>
+'use strict';
+/* ================= Stockage local (IndexedDB) ================= */
+const DB_NAME='verip-terrain', DB_V=1;
+let db;
+function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open(DB_NAME,DB_V);
+  r.onupgradeneeded=()=>{const d=r.result;
+    if(!d.objectStoreNames.contains('missions'))d.createObjectStore('missions',{keyPath:'id'});
+    if(!d.objectStoreNames.contains('items')){const s=d.createObjectStore('items',{keyPath:'id'});s.createIndex('mission','missionId');}
+    if(!d.objectStoreNames.contains('blobs'))d.createObjectStore('blobs',{keyPath:'id'});
+    if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta',{keyPath:'k'});};
+  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+function tx(store,mode,fn){return new Promise((res,rej)=>{const t=db.transaction(store,mode);const s=t.objectStore(store);let out;const r=fn(s);if(r)r.onsuccess=()=>out=r.result;t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error);});}
+const put=(st,v)=>tx(st,'readwrite',s=>s.put(v));
+const get=(st,k)=>tx(st,'readonly',s=>s.get(k));
+const all=st=>tx(st,'readonly',s=>s.getAll());
+const del=(st,k)=>tx(st,'readwrite',s=>s.delete(k));
+const itemsOf=mid=>tx('items','readonly',s=>s.index('mission').getAll(mid));
+
+/* ================= Utilitaires ================= */
+const $=id=>document.getElementById(id);
+const uid=p=>p+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
+const now=()=>new Date().toISOString();
+const hhmm=d=>new Date(d).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function chips(el,list,multi,onchange){const c=$(el);c.innerHTML='';c.dataset.val='';
+  list.forEach(v=>{const b=document.createElement('button');b.className='chip';b.textContent=v;b.type='button';
+    b.onclick=()=>{if(!multi)[...c.children].forEach(x=>x.classList.remove('sel'));b.classList.toggle('sel');
+      c.dataset.val=[...c.querySelectorAll('.sel')].map(x=>x.textContent).join(', ');onchange&&onchange(c.dataset.val);};c.appendChild(b);});}
+function setChip(el,v){[...$(el).children].forEach(b=>{if(b.textContent===v)b.click();});}
+let toastTimer;
+function toast(msg,undo){$('toastTxt').textContent=msg;const b=$('toastBtn');b.style.display=undo?'':'none';b.onclick=()=>{undo&&undo();$('toast').style.display='none';};
+  $('toast').style.display='flex';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.display='none',undo?6000:2500);}
+function marqueSauve(){const t=now();localStorage.setItem('verip-last-save',t);$('saved').textContent='💾 Enregistré automatiquement à '+hhmm(t);}
+
+/* ================= Réseau et stockage ================= */
+function majReseau(){const n=$('net');if(navigator.onLine){n.textContent='En ligne';n.className='pill on';}else{n.textContent='Hors connexion';n.className='pill off';}}
+addEventListener('online',majReseau);addEventListener('offline',majReseau);
+async function majStockage(){try{
+  let p=false;if(navigator.storage&&navigator.storage.persist){p=await navigator.storage.persisted();if(!p)p=await navigator.storage.persist();}
+  $('persist').textContent=p?'🔒 Stockage protégé':'';
+  if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();
+    $('stockage').textContent='Espace utilisé sur l\'appareil : '+(e.usage/1048576).toFixed(1)+' Mo';}
+}catch(e){}}
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+
+/* ================= Bibliothèque des désordres (extrait) ================= */
+const BIB={
+ "Relevé d'étanchéité":["Décollement","Fissure / déchirure","Hauteur insuffisante","Absence de protection en tête","Cloquage"],
+ "Évacuation EP":["Obstruction","Absence de crapaudine","Platine décollée","Sous-dimensionnement","Stagnation autour"],
+ "Partie courante":["Cloquage","Fissure / déchirure","Stagnation d'eau","Végétation","Usure / faïençage"],
+ "Acrotère":["Fissure de maçonnerie","Couvertine absente / déformée","Joint dégradé"],
+ "Joint de dilatation":["Couvre-joint décollé","Déchirure","Absence de traitement"],
+ "Émergence / sortie":["Collerette décollée","Absence de solin","Fissure en pied"],
+ "Protection gravillons":["Déplacement / manque","Accumulation","Végétation"],
+ "Trop-plein":["Absent","Obstrué","Mal positionné"],
+ "Lanterneau / exutoire":["Costière dégradée","Joint défectueux","Bris de dôme"]
+};
+const PRECO={"Obstruction":"Un curage de l'évacuation et la mise en place d'une crapaudine sont préconisés.",
+ "Décollement":"Une vérification et une intervention corrective (recollage ou reprise du relevé) sont préconisées.",
+ "Stagnation d'eau":"Une analyse des pentes et des évacuations est préconisée.",
+ "Végétation":"Un désherbage et un nettoyage de la toiture sont préconisés."};
+const GRAV=['Mineur','À surveiller','Urgent'];
+
+/* ================= Navigation ================= */
+let mission=null, brouillon=null;
+async function go(s){document.querySelectorAll('main>section').forEach(x=>x.classList.add('hidden'));$('s-'+s).classList.remove('hidden');
+  $('btnBack').classList.toggle('hidden',s==='missions');scrollTo(0,0);
+  localStorage.setItem('verip-ecran',s);if(mission)localStorage.setItem('verip-mission',mission.id);
+  if(s==='missions'){$('titre').textContent='VERIP Inspection';await renderMissions();}
+  if(s==='inspection')await renderInspection();
+  if(s==='plans')await renderPlans();
+  if(s==='photos')await renderPhotos();
+  if(s==='estim')await renderEstim();}
+
+/* ================= Missions ================= */
+const TYPES=['Terrasse inaccessible','Terrasse accessible','Terrasse technique','Toiture végétalisée','Bac acier'];
+const PROTS=['Gravillons','Dalles sur plots','Autoprotégée','Végétalisée','Sans protection'];
+async function numeroRapport(){const d=new Date();const aamm=String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0');
+  const k='compteur-'+aamm;const m=(await get('meta',k))||{k,n:0};m.n++;await put('meta',m);return 'RI-'+aamm+'-'+String(m.n).padStart(3,'0');}
+async function creerMission(){const site=$('nSite').value.trim();if(!site){toast('Indiquez le site.');return;}
+  const id=await numeroRapport();
+  mission={id,site,adresse:$('nAdr').value.trim(),client:$('nClient').value.trim(),type:$('nType').dataset.val,protection:$('nProt').dataset.val,
+    statut:'En cours',creeLe:now(),majLe:now(),sync:'local',plans:[]};
+  await put('missions',mission);marqueSauve();['nSite','nAdr','nClient'].forEach(i=>$(i).value='');go('inspection');}
+async function renderMissions(){const ms=(await all('missions')).filter(m=>!m.supprime).sort((a,b)=>b.majLe.localeCompare(a.majLe));
+  const enCours=ms.find(m=>m.statut==='En cours');
+  $('resume').innerHTML=enCours?`<button class="big vert" onclick="ouvrirMission('${enCours.id}')"><span class="ic">↩️</span><span>REPRENDRE OÙ J'EN ÉTAIS<br><span style="font-size:15px;font-weight:400">${esc(enCours.site)} – ${enCours.id}</span></span></button>`:'';
+  if(!ms.length){$('listeMissions').innerHTML='Aucune inspection.';return;}
+  $('listeMissions').innerHTML=ms.map(m=>`<div class="item" onclick="ouvrirMission('${m.id}')"><div class="t"><b>${esc(m.site)}</b><br>${m.id} · ${esc(m.statut)}<br><span class="dot d-gris"></span><span class="muted">Sur l'appareil · modifié le ${new Date(m.majLe).toLocaleString('fr-FR')}</span></div></div>`).join('');}
+async function ouvrirMission(id){mission=await get('missions',id);go('inspection');}
+async function toucherMission(){mission.majLe=now();await put('missions',mission);marqueSauve();}
+
+/* ================= Inspection ================= */
+const urls=new Map();
+async function blobURL(id){if(urls.has(id))return urls.get(id);const b=await get('blobs',id);if(!b)return '';const u=URL.createObjectURL(b.blob);urls.set(id,u);return u;}
+async function renderInspection(){$('titre').textContent=mission.id;$('iTitre').textContent=mission.site;
+  $('iInfo').textContent=[mission.adresse,mission.client,mission.type,mission.protection].filter(Boolean).join(' · ');
+  const its=(await itemsOf(mission.id)).filter(i=>!i.supprime).sort((a,b)=>b.creeLe.localeCompare(a.creeLe));
+  const nb={photo:0,defaut:0,sondage:0,observation:0};its.forEach(i=>nb[i.type]++);
+  const score=Math.min(100,(nb.photo+nb.defaut*3+nb.sondage*3+nb.observation*2)*5);$('iJauge').style.width=score+'%';
+  if(!its.length){$('listeItems').innerHTML='Rien pour l\'instant.';return;}
+  const html=[];for(const i of its){const img=i.photos&&i.photos[0]?`<img src="${await photoURL(i.photos[0])}" onclick="ouvrirAnnot('${i.photos[0]}','inspection')">`:'<img alt="">';
+    const pc=[];for(const p of (i.photos||[]))pc.push(await codeOf(p));
+    const lib={photo:'📸 Photo',defaut:'⚠️ Défaut',sondage:'🔍 Sondage',observation:'🎤 Observation'}[i.type];
+    const det=i.type==='defaut'?`${esc(i.element)} → ${esc(i.desordre)}${i.localisation?' – '+esc(i.localisation):''}`:i.type==='sondage'?esc(i.localisation):i.type==='observation'?esc((i.texte||'').slice(0,90)):'';
+    html.push(`<div class="item">${img}<div class="t"><b>${lib}${i.code?' '+i.code:''}</b> <span class="muted">${hhmm(i.creeLe)}</span><br>${det}${pc.length?'<br><span class="muted">Photos '+pc.join(', ')+'</span>':''}<br><span class="dot d-gris"></span><span class="muted">Sur l'appareil</span></div><button class="chip" onclick="supprimer('${i.id}')">🗑</button></div>`);}
+  $('listeItems').innerHTML=html.join('');}
+
+/* ---- Photos (compression comme le module fuite : JPEG 0,88, 2000 px max) ---- */
+let cibleP=null;
+function compresser(file){return new Promise((res,rej)=>{const img=new Image();const u=URL.createObjectURL(file);
+  img.onload=()=>{const max=2000;let w=img.naturalWidth,h=img.naturalHeight;const r=Math.min(1,max/Math.max(w,h));w=Math.round(w*r);h=Math.round(h*r);
+    const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);URL.revokeObjectURL(u);
+    c.toBlob(b=>b?res(b):rej(new Error('photo')),'image/jpeg',0.88);};img.onerror=()=>{URL.revokeObjectURL(u);res(file);};img.src=u;});}
+async function stockerPhoto(file){const blob=await compresser(file);const id=uid('PH');
+  const code=await nouveauCode('P');const hash=await dhash(blob);
+  const oid=id+'-orig';await put('blobs',{id:oid,blob:file,nom:file.name||'',creeLe:now(),original:true});
+  await put('blobs',{id,blob,creeLe:now(),code,hash,original:oid,missionId:mission.id});
+  const doublon=(await all('blobs')).find(b=>b.id!==id&&b.missionId===mission.id&&b.hash&&ham(b.hash,hash)<=5);
+  if(doublon)setTimeout(()=>toast('⚠️ '+code+' ressemble beaucoup à '+doublon.code+' (photo potentiellement identique)'),600);
+  return id;}
+async function dhash(blob){const bm=await createImageBitmap(blob);const c=document.createElement('canvas');c.width=9;c.height=8;const x=c.getContext('2d');
+  x.drawImage(bm,0,0,9,8);const d=x.getImageData(0,0,9,8).data;let h='';for(let y=0;y<8;y++)for(let i=0;i<8;i++){const a=(y*9+i)*4,b=a+4;h+=(d[a]+d[a+1]+d[a+2]>d[b]+d[b+1]+d[b+2])?'1':'0';}return h;}
+const ham=(a,b)=>{let n=0;for(let i=0;i<a.length;i++)if(a[i]!==b[i])n++;return n;};
+async function photoURL(id){const b=await get('blobs',id);return b&&b.annote?blobURL(b.annote):blobURL(id);}
+async function codeOf(id){const b=await get('blobs',id);return b?b.code||'':'';}
+/* ---- codes permanents : jamais réattribués, même après suppression ---- */
+const PAD={P:3,D:3,S:3,EP:3,EQ:3,ZH:3,TR:3,Z:2,T:2};
+async function nouveauCode(t){mission.cpt=mission.cpt||{};mission.cpt[t]=(mission.cpt[t]||0)+1;await put('missions',mission);return t+String(mission.cpt[t]).padStart(PAD[t]||3,'0');}
+function prendrePhoto(){cibleP='seule';$('fPhoto').value='';$('fPhoto').click();}
+function photoPour(x){cibleP=x;$('fPhoto').value='';$('fPhoto').click();}
+$('fPhoto').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
+  const id=await stockerPhoto(f);
+  if(cibleP==='seule'){await put('items',{id:uid('IT'),missionId:mission.id,type:'photo',photos:[id],code:await codeOf(id),creeLe:now(),sync:'local'});await toucherMission();toast('Photo enregistrée');renderInspection();}
+  else if(cibleP==='repere'){const r=mission.reperes.find(x=>x.id===repereCourant);r.photos=r.photos||[];r.photos.push(id);
+    const bl=await get('blobs',id);bl.lien=r.id;await put('blobs',bl);await toucherMission();ouvrirRepere(r.id);toast('Photo associée à '+r.id);}
+  else{brouillon.photos.push(id);await sauverBrouillon();afficherThumbs();}});
+async function afficherThumbs(){const el=$(cibleP+'Thumbs')||$((brouillon&&brouillon.pref)+'Thumbs');if(!el)return;
+  const h=[];for(const p of brouillon.photos)h.push(`<span class="ph"><img src="${await photoURL(p)}"><b>${await codeOf(p)}</b></span>`);el.innerHTML=h.join('');}
+
+/* ---- Brouillon : rien ne se perd, même si l'application se ferme ---- */
+async function sauverBrouillon(){lireForm();localStorage.setItem('verip-brouillon',JSON.stringify(brouillon));marqueSauve();}
+function lireForm(){if(!brouillon)return;const p=brouillon.pref;
+  if(p==='d')Object.assign(brouillon,{element:$('dElem').dataset.val,desordre:$('dDes').dataset.val,localisation:$('dLoc').value,quantite:$('dQte').value,unite:$('dUnite').value,gravite:$('dGrav').dataset.val,observation:$('dObs').value,preconisation:$('dPreco').value});
+  if(p==='s')Object.assign(brouillon,{localisation:$('sLoc').value,composition:$('sComp').value,humidite:$('sHum').dataset.val,resultat:$('sRes').value});
+  if(p==='o')Object.assign(brouillon,{brut:$('oBrut').value,texte:$('oPro').value});}
+document.addEventListener('input',e=>{if(brouillon&&e.target.closest('#s-defaut,#s-sondage,#s-obs'))sauverBrouillon();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&brouillon)sauverBrouillon();});
+function nouveauBrouillon(pref,type){brouillon={pref,type,photos:[]};cibleP=pref;}
+
+/* ---- Défaut ---- */
+function texteDefaut(){const e=$('dElem').dataset.val,d=$('dDes').dataset.val,l=$('dLoc').value.trim(),q=$('dQte').value.trim(),u=$('dUnite').value;if(!e||!d)return;
+  const quant=q?`, sur ${u==='u'?'':'un linéaire ou une surface estimé(e) à '}${q} ${u}`:'';
+  $('dObs').value=`${d} constaté(e) sur l'élément « ${e} »${l?' ('+l+')':''}${quant}.`;
+  $('dPreco').value=PRECO[d]||'Une vérification et une intervention corrective sont préconisées.';}
+function ouvrirDefaut(){nouveauBrouillon('d','defaut');
+  chips('dElem',Object.keys(BIB),false,v=>{chips('dDes',BIB[v]||[],false,()=>{texteDefaut();sauverBrouillon();});sauverBrouillon();});
+  $('dDes').innerHTML='<span class="muted">Choisissez d\'abord l\'élément.</span>';chips('dGrav',GRAV,false,sauverBrouillon);
+  ['dLoc','dQte','dObs','dPreco'].forEach(i=>$(i).value='');$('dThumbs').innerHTML='';go('defaut');}
+$('dLoc').addEventListener('change',texteDefaut);$('dQte').addEventListener('change',texteDefaut);$('dUnite').addEventListener('change',texteDefaut);
+async function enregDefaut(){lireForm();if(!brouillon.element||!brouillon.desordre){toast('Choisissez l\'élément et le désordre.');return;}
+  await enregItem();}
+/* ---- Sondage ---- */
+function ouvrirSondage(){nouveauBrouillon('s','sondage');chips('sHum',['Sec','Humide','Saturé'],false,sauverBrouillon);
+  ['sLoc','sComp','sRes'].forEach(i=>$(i).value='');$('sThumbs').innerHTML='';go('sondage');}
+async function enregSondage(){lireForm();if(!brouillon.localisation){toast('Indiquez la localisation du sondage.');return;}await enregItem();}
+/* ---- Observation dictée ---- */
+function ouvrirObs(){nouveauBrouillon('o','observation');['oBrut','oPro'].forEach(i=>$(i).value='');$('oThumbs').innerHTML='';go('obs');}
+const NOMBRES={un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,quinze:15,vingt:20,trente:30,cinquante:50,cent:100};
+function reformuler(){let t=$('oBrut').value.trim();if(!t){toast('Dictez d\'abord votre observation.');return;}
+  t=t.replace(/\b(un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|quinze|vingt|trente|cinquante|cent)\b(?=\s*(mètres?|m²|m2|ml|mètres carrés|unités?|évacuations?))/gi,m=>NOMBRES[m.toLowerCase()]);
+  t=t.replace(/environ\s+(\d+(?:[.,]\d+)?)\s*mètres?\s*carrés?/gi,'sur une surface estimée à $1 m²').replace(/environ\s+(\d+(?:[.,]\d+)?)\s*mètres?/gi,'sur un linéaire estimé à $1 mètres');
+  t=t.replace(/relevé décollé(?![a-zà-ÿ])/gi,"décollement apparent du relevé d'étanchéité").replace(/réparation nécessaire(?![a-zà-ÿ])/gi,'une intervention corrective est préconisée');
+  t=t.charAt(0).toUpperCase()+t.slice(1);if(!/[.!?]$/.test(t))t+='.';
+  $('oPro').value=t;sauverBrouillon();}
+async function enregObs(){lireForm();if(!brouillon.texte&&brouillon.brut){brouillon.texte=brouillon.brut;}
+  if(!brouillon.texte){toast('Rien à enregistrer.');return;}await enregItem();}
+
+async function enregItem(){const b=brouillon;const it=Object.assign({},b,{id:uid('IT'),missionId:mission.id,creeLe:now(),sync:'local'});delete it.pref;
+  if(b.repere){it.code=b.repere;const r=(mission.reperes||[]).find(x=>x.id===b.repere);if(r){r.itemId=it.id;r.photos=it.photos;r.label=b.type==='defaut'?(b.element+' → '+b.desordre+(b.gravite?' ('+b.gravite+')':'')):('Sondage – '+(b.humidite||'')+' '+(b.localisation||'')).trim();}}
+  else if(b.type==='defaut')it.code=await nouveauCode('D');else if(b.type==='sondage')it.code=await nouveauCode('S');
+  for(const p of it.photos||[]){const bl=await get('blobs',p);if(bl){bl.lien=it.code||it.id;await put('blobs',bl);}}
+  const retour=b.repere?'plans':'inspection';
+  await put('items',it);await toucherMission();brouillon=null;localStorage.removeItem('verip-brouillon');toast('Enregistré sur l\'appareil'+(it.code?' : '+it.code:''));go(retour);}
+function annulerSaisie(){if(brouillon&&(brouillon.photos.length||brouillon.localisation||brouillon.texte||brouillon.element)&&!confirm('Abandonner cette saisie ?'))return;
+  const rp=brouillon&&brouillon.repere;brouillon=null;localStorage.removeItem('verip-brouillon');
+  if(rp){const r=mission.reperes.find(x=>x.id===rp);if(r&&!r.itemId)r.supprime=now();put('missions',mission);go('plans');}else go('inspection');}
+async function supprimer(id){if(!confirm('Supprimer cette saisie ? Elle restera récupérable pendant 30 jours.'))return;
+  const it=await get('items',id);it.supprime=now();await put('items',it);await toucherMission();renderInspection();
+  toast('Saisie supprimée',async()=>{delete it.supprime;await put('items',it);renderInspection();});}
+
+/* ================= Plans interactifs, calques et repères ================= */
+const CAL={D:{n:'Anomalies et désordres',c:'#EE0000',e:'🔴'},S:{n:'Sondages destructifs',c:'#E07A1F',e:'🟠'},EP:{n:'Évacuations EP',c:'#2871BA',e:'🔵'},
+ EQ:{n:'Équipements techniques',c:'#555555',e:'⚙️'},ZH:{n:'Zones humides',c:'#8E44AD',e:'🟣',zone:1},TR:{n:'Travaux préconisés',c:'#4F9A00',e:'🟢',zone:1},Z:{n:'Zones de toiture',c:'#1A3A6B',e:'⬜',zone:1}};
+let planCourant=null,modePlan='',zoomPlan=1,ptsZone=[],repereCourant=null,remplacer=false,calVis=new Set(Object.keys(CAL));
+function importPlan(r){remplacer=r;$('fPlan').value='';$('fPlan').click();}
+async function pdfEnImage(file){const pdfjs=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/pdf.worker.min.mjs';
+  const doc=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise;const pg=await doc.getPage(1);const v0=pg.getViewport({scale:1});
+  const sc=Math.min(4,2600/Math.max(v0.width,v0.height));const v=pg.getViewport({scale:sc});const c=document.createElement('canvas');c.width=v.width;c.height=v.height;
+  await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;return new Promise(r=>c.toBlob(r,'image/jpeg',0.9));}
+$('fPlan').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;toast('Préparation du plan…');
+  let img;try{img=/pdf/i.test(f.type)||/\.pdf$/i.test(f.name)?await pdfEnImage(f):f;}catch(err){toast('Impossible de lire ce PDF.');return;}
+  const bm=await createImageBitmap(img);const id=uid('PL');await put('blobs',{id,blob:img,nom:f.name,creeLe:now()});
+  await put('blobs',{id:id+'-source',blob:f,nom:f.name,creeLe:now(),original:true});
+  mission.plans=mission.plans||[];
+  if(remplacer&&planCourant){const p=mission.plans.find(x=>x.id===planCourant);p.historique=(p.historique||[]).concat([{blob:p.blob,le:now()}]);p.blob=id;p.w=bm.width;p.h=bm.height;
+    toast('Image remplacée : les repères gardent leur identifiant et leur fiche.');}
+  else{const bat=prompt('Bâtiment (ex. Bâtiment A)','Bâtiment A')||'Bâtiment A';const t=await nouveauCode('T');
+    const toit=prompt('Toiture (ex. '+t+' – terrasse principale)',t)||t;
+    mission.plans.push({id,blob:id,nom:f.name,batiment:bat,toiture:toit,w:bm.width,h:bm.height});planCourant=id;}
+  await toucherMission();renderPlans();});
+async function renderPlans(){const ps=mission.plans||[];
+  $('plSel').innerHTML=ps.length?'':'<span class="muted">Aucun plan. Importez un PDF, une image ou une vue aérienne.</span>';
+  ps.forEach(p=>{const b=document.createElement('button');b.className='chip'+(p.id===planCourant?' sel':'');b.textContent=p.batiment+' · '+p.toiture;b.onclick=()=>{planCourant=p.id;renderPlans();};$('plSel').appendChild(b);});
+  if(!planCourant&&ps.length)planCourant=ps[0].id;
+  const p=ps.find(x=>x.id===planCourant);$('planZone').classList.toggle('hidden',!p);if(!p)return;
+  [...$('plSel').children].forEach((b,i)=>b.classList.toggle('sel',ps[i]&&ps[i].id===planCourant));
+  $('plTitre').textContent=p.batiment+' – '+p.toiture;$('planImg').src=await blobURL(p.blob);
+  $('planBox').style.width=(zoomPlan*100)+'%';
+  const cal=$('calques');cal.innerHTML='';Object.entries(CAL).forEach(([k,v])=>{const b=document.createElement('button');b.className='chip'+(calVis.has(k)?' sel':'');b.textContent=v.e+' '+v.n;
+    b.onclick=()=>{calVis.has(k)?calVis.delete(k):calVis.add(k);renderPlans();};cal.appendChild(b);});
+  const md=$('modes');md.innerHTML='';[['','✋ Consulter']].concat(Object.entries(CAL).map(([k,v])=>[k,v.e+' '+v.n])).forEach(([k,l])=>{const b=document.createElement('button');
+    b.className='chip'+(modePlan===k?' sel':'');b.textContent=l;b.onclick=()=>{modePlan=k;ptsZone=[];renderPlans();};md.appendChild(b);});
+  $('echInfo').textContent=p.echelle?'Échelle réglée : surfaces calculées':'Échelle non réglée';
+  $('modeAide').textContent=modePlan==='ECH'?'Touchez deux points dont vous connaissez la distance réelle.':!modePlan?'Touchez un repère pour voir sa fiche et ses photos.':CAL[modePlan].zone?'Touchez les angles de la zone l\'un après l\'autre, puis « Terminer la zone ».':'Touchez le plan à l\'endroit exact.';
+  $('btnZone').classList.toggle('hidden',!(modePlan&&CAL[modePlan]&&CAL[modePlan].zone&&ptsZone.length>=3));
+  dessiner(p);legende(p);}
+function etalonner(){modePlan='ECH';ptsZone=[];renderPlans();}
+function mesures(p,pts){if(!p.echelle)return{};const P=pts.map(q=>[q[0]*p.w*p.echelle,q[1]*p.h*p.echelle]);let a=0,per=0;
+  for(let i=0;i<P.length;i++){const j=(i+1)%P.length;a+=P[i][0]*P[j][1]-P[j][0]*P[i][1];per+=Math.hypot(P[j][0]-P[i][0],P[j][1]-P[i][1]);}return{surface:Math.round(Math.abs(a)/2*10)/10,perimetre:Math.round(per*10)/10};}
+function recalcSurfaces(p){(mission.reperes||[]).filter(r=>r.planId===p.id&&r.pts).forEach(r=>Object.assign(r,mesures(p,r.pts)));}
+function zoom(d){zoomPlan=Math.max(1,Math.min(4,zoomPlan+d*0.5));renderPlans();}
+function dessiner(p){const H=1000*p.h/p.w;const svg=$('planSvg');svg.setAttribute('viewBox','0 0 1000 '+H);
+  const r=(mission.reperes||[]).filter(x=>x.planId===p.id&&!x.supprime&&calVis.has(x.type));let h='';const R=24/zoomPlan,F=30/zoomPlan;
+  for(const x of r){const c=CAL[x.type].c;
+    if(x.pts){const pts=x.pts.map(q=>(q[0]*1000)+','+(q[1]*H)).join(' ');const cx=x.pts.reduce((a,q)=>a+q[0],0)/x.pts.length*1000,cy=x.pts.reduce((a,q)=>a+q[1],0)/x.pts.length*H;
+      h+=`<polygon points="${pts}" fill="${c}" fill-opacity="${x.type==='Z'?0.08:0.28}" stroke="${c}" stroke-width="${3/zoomPlan}" ${x.type==='Z'?'stroke-dasharray="10 6"':''} onclick="toucheRepere(event,'${x.id}')"/><text x="${cx}" y="${cy}" font-size="${F*1.2}" font-weight="700" fill="${c}" text-anchor="middle" onclick="toucheRepere(event,'${x.id}')">${x.id}</text>`;}
+    else h+=`<g onclick="toucheRepere(event,'${x.id}')"><circle cx="${x.x*1000}" cy="${x.y*H}" r="${R}" fill="${c}" stroke="#fff" stroke-width="${3/zoomPlan}"/><text x="${x.x*1000+R+3}" y="${x.y*H+F/3}" font-size="${F}" font-weight="700" fill="${c}" stroke="#fff" stroke-width="${3/zoomPlan}" paint-order="stroke">${x.id}</text></g>`;}
+  if(ptsZone.length){const c=CAL[modePlan]?CAL[modePlan].c:'#C9A84C';h+=`<polyline points="${ptsZone.map(q=>q[0]*1000+','+q[1]*H).join(' ')}" fill="none" stroke="${c}" stroke-width="${4/zoomPlan}"/>`+ptsZone.map(q=>`<circle cx="${q[0]*1000}" cy="${q[1]*H}" r="${R/1.5}" fill="${c}"/>`).join('');}
+  svg.innerHTML=h;}
+function legende(p){const r=(mission.reperes||[]).filter(x=>x.planId===p.id&&!x.supprime&&calVis.has(x.type));
+  $('legende').innerHTML=r.length?Object.keys(CAL).filter(k=>r.some(x=>x.type===k)).map(k=>`<div class="leg"><span class="sw" style="background:${CAL[k].c}"></span><b>${CAL[k].n}</b></div>`+
+    r.filter(x=>x.type===k).map(x=>`<div class="leg" style="padding-left:22px">${x.id} – ${esc(x.label||'')}${x.surface?' · '+x.surface.toLocaleString('fr-FR')+' m² (périmètre '+x.perimetre.toLocaleString('fr-FR')+' ml)':''}${x.photos&&x.photos.length?' · '+x.photos.length+' photo(s)':''}</div>`).join('')).join(''):'<p class="muted">Aucun repère affiché.</p>';}
+$('planSvg').addEventListener('click',async e=>{if(!modePlan)return;const p=mission.plans.find(x=>x.id===planCourant);const box=$('planSvg').getBoundingClientRect();
+  const x=(e.clientX-box.left)/box.width,y=(e.clientY-box.top)/box.height;if(x<0||y<0||x>1||y>1)return;
+  if(modePlan==='ECH'){ptsZone.push([x,y]);if(ptsZone.length===2){const d=Number(String(prompt('Distance réelle entre ces deux points (mètres)')||'').replace(',','.'));
+      if(d>0){const dx=(ptsZone[1][0]-ptsZone[0][0])*p.w,dy=(ptsZone[1][1]-ptsZone[0][1])*p.h;p.echelle=d/Math.hypot(dx,dy);recalcSurfaces(p);await toucherMission();toast('Échelle réglée');}
+      ptsZone=[];modePlan='';renderPlans();}else dessiner(p);return;}
+  if(CAL[modePlan].zone){ptsZone.push([x,y]);dessiner(p);$('btnZone').classList.toggle('hidden',ptsZone.length<3);return;}
+  const code=await nouveauCode(modePlan);const r={id:code,type:modePlan,planId:p.id,x,y,creeLe:now(),photos:[]};mission.reperes=mission.reperes||[];mission.reperes.push(r);await toucherMission();
+  if(modePlan==='D'){ouvrirDefaut();brouillon.repere=code;$('dLoc').value=p.toiture;sauverBrouillon();toast('Repère '+code+' placé : complétez la fiche');}
+  else if(modePlan==='S'){ouvrirSondage();brouillon.repere=code;$('sLoc').value=p.toiture;sauverBrouillon();toast('Repère '+code+' placé : complétez la fiche');}
+  else{r.label=prompt(CAL[modePlan].n+' '+code+' – description',modePlan==='EP'?'Évacuation EP':modePlan==='EQ'?'Équipement technique':'Travaux préconisés')||'';await toucherMission();renderPlans();ouvrirRepere(code);}});
+async function fermerZone(){const p=mission.plans.find(x=>x.id===planCourant);const code=await nouveauCode(modePlan);
+  const r={id:code,type:modePlan,planId:p.id,pts:ptsZone,...mesures(p,ptsZone),creeLe:now(),photos:[],label:prompt(CAL[modePlan].n+' '+code+' – description',modePlan==='Z'?'Zone de toiture':modePlan==='ZH'?'Zone humide':'Zone de travaux')||''};
+  mission.reperes=mission.reperes||[];mission.reperes.push(r);ptsZone=[];await toucherMission();renderPlans();toast('Zone '+code+' créée');}
+function toucheRepere(e,id){if(modePlan)return;e.stopPropagation();ouvrirRepere(id);}
+async function ouvrirRepere(id){repereCourant=id;const r=mission.reperes.find(x=>x.id===id);const it=r.itemId?await get('items',r.itemId):null;
+  const ph=[];for(const p of (it?it.photos:r.photos)||[])ph.push(`<span class="ph"><img src="${await photoURL(p)}" onclick="fermerSheet();ouvrirAnnot('${p}','plans')"><b>${await codeOf(p)}</b></span>`);
+  $('sheet').innerHTML=`<h2 style="color:${CAL[r.type].c};margin-top:0">${CAL[r.type].e} ${r.id} – ${CAL[r.type].n}</h2>
+   <p>${esc(r.label||'')}${it?'<br><b>'+esc(it.element||'')+(it.desordre?' → '+esc(it.desordre):'')+'</b><br>'+esc(it.observation||it.resultat||it.composition||''):''}</p>
+   <div class="thumbs">${ph.join('')||'<span class="muted">Aucune photo associée.</span>'}</div>
+   ${it?'':`<button class="big gris" style="margin-top:12px" onclick="photoRepere()"><span class="ic">📸</span>ASSOCIER UNE PHOTO</button>`}
+   <button class="big rouge" onclick="supprRepere('${r.id}')"><span class="ic">🗑</span>SUPPRIMER LE REPÈRE</button>
+   <button class="big marine" onclick="fermerSheet()"><span class="ic">‹</span>FERMER</button>`;$('sheet').classList.remove('hidden');}
+function fermerSheet(){$('sheet').classList.add('hidden');}
+function photoRepere(){cibleP='repere';$('fPhoto').value='';$('fPhoto').click();}
+async function supprRepere(id){if(!confirm('Supprimer le repère '+id+' ? Son numéro ne sera jamais réutilisé.'))return;const r=mission.reperes.find(x=>x.id===id);r.supprime=now();
+  await toucherMission();fermerSheet();renderPlans();toast('Repère '+id+' supprimé',async()=>{delete r.supprime;await toucherMission();renderPlans();});}
+
+/* ================= Photographies : classement, filtres, annotation ================= */
+let filtrePh='';
+async function photosMission(){return (await all('blobs')).filter(b=>b.missionId===mission.id&&b.code&&!b.supprime).sort((a,b)=>a.code.localeCompare(b.code));}
+async function renderPhotos(){const ph=await photosMission();const liens=[...new Set(ph.map(p=>p.lien).filter(Boolean))].sort();
+  const f=$('phFiltre');f.innerHTML='';['Toutes'].concat(liens).forEach(l=>{const b=document.createElement('button');b.className='chip'+((filtrePh||'Toutes')===l?' sel':'');b.textContent=l;
+    b.onclick=()=>{filtrePh=l==='Toutes'?'':l;renderPhotos();};f.appendChild(b);});
+  const h=[];for(const p of ph.filter(p=>!filtrePh||p.lien===filtrePh))h.push(`<span class="ph"><img src="${await photoURL(p.id)}" onclick="ouvrirAnnot('${p.id}','photos')"><b>${p.code}${p.lien?' · '+p.lien:''}</b></span>`);
+  $('phListe').innerHTML=h.join('')||'<span class="muted">Aucune photo.</span>';}
+$('fMulti').addEventListener('change',async e=>{const fs=[...e.target.files];let n=0;for(const f of fs){const id=await stockerPhoto(f);
+  await put('items',{id:uid('IT'),missionId:mission.id,type:'photo',photos:[id],code:await codeOf(id),creeLe:now(),sync:'local'});n++;$('toastTxt').textContent='Import '+n+'/'+fs.length;}
+  await toucherMission();toast(n+' photos importées et numérotées');renderPhotos();});
+let annId=null,annImg=null,formes=[],outil='fleche',retourAnnot='inspection',depart=null;
+async function ouvrirAnnot(id,retour){annId=id;retourAnnot=retour;const b=await get('blobs',id);formes=b.formes?JSON.parse(JSON.stringify(b.formes)):[];
+  $('annTitre').textContent='Annoter '+(b.code||'')+(b.lien?' · '+b.lien:'');$('annLegende').value=b.legende||'';
+  annImg=await createImageBitmap(b.blob);const c=$('annCanvas');c.width=annImg.width;c.height=annImg.height;
+  chips('annOutils',['➡️ Flèche','⭕ Cercle','🔤 Texte','↩️ Annuler'],false,v=>{if(v.includes('Annuler')){formes.pop();redessiner();setChip('annOutils','➡️ Flèche');return;}
+    outil=v.includes('Flèche')?'fleche':v.includes('Cercle')?'cercle':'texte';});setChip('annOutils','➡️ Flèche');redessiner();go('annot');}
+function redessiner(){const c=$('annCanvas'),x=c.getContext('2d');x.drawImage(annImg,0,0);const L=Math.max(4,c.width/200);x.lineWidth=L;x.strokeStyle=x.fillStyle='#EE0000';
+  for(const f of formes){if(f.t==='fleche'){x.beginPath();x.moveTo(f.a[0],f.a[1]);x.lineTo(f.b[0],f.b[1]);x.stroke();const an=Math.atan2(f.b[1]-f.a[1],f.b[0]-f.a[0]),T=L*5;
+      x.beginPath();x.moveTo(f.b[0],f.b[1]);x.lineTo(f.b[0]-T*Math.cos(an-0.4),f.b[1]-T*Math.sin(an-0.4));x.lineTo(f.b[0]-T*Math.cos(an+0.4),f.b[1]-T*Math.sin(an+0.4));x.closePath();x.fill();}
+    if(f.t==='cercle'){x.beginPath();x.ellipse((f.a[0]+f.b[0])/2,(f.a[1]+f.b[1])/2,Math.abs(f.b[0]-f.a[0])/2||L,Math.abs(f.b[1]-f.a[1])/2||L,0,0,7);x.stroke();}
+    if(f.t==='texte'){x.font='bold '+(L*7)+'px Calibri,Arial';x.lineWidth=L;x.strokeStyle='#fff';x.strokeText(f.s,f.a[0],f.a[1]);x.fillText(f.s,f.a[0],f.a[1]);x.strokeStyle='#EE0000';x.lineWidth=L;}}}
+function ptCanvas(e){const c=$('annCanvas'),r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height];}
+$('annCanvas').addEventListener('pointerdown',e=>{depart=ptCanvas(e);});
+$('annCanvas').addEventListener('pointerup',e=>{if(!depart)return;const b=ptCanvas(e);
+  if(outil==='texte'){const s=prompt('Commentaire');if(s)formes.push({t:'texte',a:depart,s});}else formes.push({t:outil,a:depart,b});depart=null;redessiner();});
+function legendeAuto(){const t=$('annTitre').textContent;const lien=t.split('·')[1];const it=null;
+  $('annLegende').value=($('annLegende').value||'')||('Vue '+(lien?'du repère '+lien.trim():'générale')+' – '+(mission.site||'')+'. Désordre signalé par la flèche rouge.');}
+async function enregAnnot(){const b=await get('blobs',annId);b.formes=formes;b.legende=$('annLegende').value;
+  if(formes.length){const blob=await new Promise(r=>$('annCanvas').toBlob(r,'image/jpeg',0.88));const aid=annId+'-annote';await put('blobs',{id:aid,blob,creeLe:now()});b.annote=aid;urls.delete(aid);}
+  else delete b.annote;await put('blobs',b);await toucherMission();toast('Annotation enregistrée – original conservé');go(retourAnnot);}
+
+/* ================= Estimation financière des travaux ================= */
+const TYPES_RAP={technique:['🟢 Technique seul','Diagnostic, photos, anomalies, préconisations et priorités. Aucun montant dans le rapport.'],
+ budget:['🟠 Avec estimation budgétaire','Estimation par intervention, quantités, budget par toiture et budget global du bâtiment.'],
+ dqe:['🔵 Avec DQE détaillé','Désignation, unités, quantités, prix unitaires HT, montants HT et TTC, sous-totaux par toiture, récapitulatif et export Excel.']};
+const UNITES=['m²','ml','m³','u','ens','Forfait'];
+const CATS=[['prioritaire','🔴 Travaux prioritaires'],['recommande','🟠 Travaux recommandés'],['preventif','🔵 Travaux préventifs']];
+const NATURES=['Définitive','Provisoire','Mesure conservatoire'];
+const RISQUES={'Décollement':"un relevé décollé laisse l'eau passer derrière l'étanchéité et provoque des infiltrations dans les locaux sous-jacents",
+ 'Fissure / déchirure':"une fissure ou une déchirure crée un point d'entrée direct de l'eau",'Obstruction':"une évacuation obstruée provoque une mise en charge de la terrasse et un risque de débordement par-dessus les relevés",
+ 'Stagnation d\'eau':"l'eau stagnante accélère le vieillissement du revêtement et surcharge la structure",'Cloquage':"les cloques fragilisent le revêtement et finissent par se percer",
+ 'Végétation':"les racines perforent l'étanchéité",'Hauteur insuffisante':"un relevé trop bas (moins de 15 cm au-dessus de la protection) ne protège pas contre les remontées d'eau",
+ 'Platine décollée':"une platine décollée laisse l'eau s'infiltrer autour de l'évacuation",'Couvertine absente / déformée':"sans couvertine, l'eau pénètre en tête d'acrotère et derrière les relevés",
+ 'Joint dégradé':"un joint dégradé laisse l'eau pénétrer dans la maçonnerie",'Absence de crapaudine':"sans crapaudine, les débris obstruent l'évacuation",'Usure / faïençage':"le revêtement en fin de vie perd son étanchéité"};
+function raisonAuto(it){const r=RISQUES[it.desordre]||"ce désordre compromet la durabilité de l'étanchéité";
+  return `Désordre ${it.code||''} : ${(it.desordre||'').toLowerCase()} constaté(e) sur l'élément « ${it.element} »${it.localisation?' ('+it.localisation+')':''}${it.quantite?', sur environ '+it.quantite+' '+(it.unite||''):''}. Raison : ${r}.`;}
+const eur=n=>(n==null||isNaN(n))?'—':n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+let prixLib=null;
+async function chargerPrix(){const m=(await get('meta','prix'))||{k:'prix',pu:{},ajouts:[]};prixLib=m;}
+function biblio(){const base=(window.CATALOGUE_PILOTAGE||[]).map(r=>({code:r[0],poste:r[1],sous:r[2],des:r[3],unite:r[4]==='m3'?'m³':r[4],pu:r[5]}));
+  return base.concat(prixLib.ajouts||[]).map(r=>Object.assign({},r,{pu:prixLib.pu[r.code]!=null?prixLib.pu[r.code]:r.pu,modifie:prixLib.pu[r.code]!=null}));}
+function E(){if(!mission.estim){const cl=(mission.client||'').toLowerCase();
+  mission.estim={type:'technique',tva:/syndic|copro|particulier|m\.|mme/.test(cl)?10:20,masquer:false,scenarios:[{id:'A',nom:'Scénario A'}],scen:'A',lignes:[],valide:null};}return mission.estim;}
+async function majEstim(invalider=true){const e=E();if(invalider&&e.valide){e.valide=null;toast('Estimation modifiée : nouvelle validation nécessaire');}await toucherMission();renderEstim();}
+function toitures(){const t=[...new Set((mission.plans||[]).map(p=>p.toiture))];return t.length?t:['Toiture T01'];}
+function toitureDe(code){const r=(mission.reperes||[]).find(x=>x.id===code);if(!r)return null;const p=(mission.plans||[]).find(x=>x.id===r.planId);return p?p.toiture:null;}
+const total=l=>(l.pu==null||l.qte==null||l.qte==='')?0:Math.round(Number(l.qte)*Number(l.pu)*100)/100;
+async function renderEstim(){if(!prixLib)await chargerPrix();const e=E();
+  chips('eType',Object.values(TYPES_RAP).map(x=>x[0]),false,async v=>{e.type=Object.keys(TYPES_RAP).find(k=>TYPES_RAP[k][0]===v);await majEstim(false);});
+  [...$('eType').children].forEach(b=>b.classList.toggle('sel',b.textContent===TYPES_RAP[e.type][0]));$('eTypeAide').textContent=TYPES_RAP[e.type][1];
+  const tech=e.type==='technique';document.body.classList.toggle('sans-argent',tech);
+  chips('eTva',['TVA 10 % (syndic, particulier)','TVA 20 % (marché privé ou public)'],false,async v=>{e.tva=v.includes('10')?10:20;await majEstim();});
+  [...$('eTva').children].forEach(b=>b.classList.toggle('sel',b.textContent.includes(e.tva+' %')));
+  chips('eScen',e.scenarios.map(x=>x.id+' – '+x.nom.replace(/^Scénario [A-Z] ?–? ?/,'')),false,v=>{e.scen=v.split(' – ')[0];renderEstim();});
+  [...$('eScen').children].forEach((b,i)=>b.classList.toggle('sel',e.scenarios[i].id===e.scen));
+  chips('eMasq',['Afficher les montants au client','Masquer toute information financière'],false,async v=>{e.masquer=v.startsWith('Masquer');await majEstim(false);});
+  [...$('eMasq').children].forEach((b,i)=>b.classList.toggle('sel',i===(e.masquer?1:0)));
+  const L=e.lignes.filter(l=>l.scen===e.scen);const T=toitures();const an=new Date().getFullYear();
+  $('eLignesT').textContent='Postes du scénario '+e.scen+' ('+L.length+')';
+  $('eLignes').innerHTML=L.length?L.slice().sort((a,b)=>CATS.findIndex(c=>c[0]===a.cat)-CATS.findIndex(c=>c[0]===b.cat)).map(l=>`<div class="ligne cat-${l.cat}" data-id="${l.id}"><div class="des"><b>${esc(l.code||'Libre')}</b>${l.repere?' · repère <b>'+l.repere+'</b>':''} – ${esc(l.designation)}</div>
+    <div class="row"><div><label>Quantité</label><input data-k="qte" inputmode="decimal" value="${l.qte??''}"></div><div><label>Unité</label><select data-k="unite">${UNITES.map(u=>`<option${u===l.unite?' selected':''}>${u}</option>`).join('')}</select></div>
+    <div class="argent"><label>PU HT ${l.pu!==l.puLib&&l.puLib!=null?'<span class="alerte">(chantier)</span>':''}</label><input data-k="pu" inputmode="decimal" value="${l.pu??''}" ${l.pu==null?'style="border-color:#EE0000"':''}></div></div>
+    <div class="row"><div><label>Toiture</label><select data-k="toiture">${T.map(t=>`<option${t===l.toiture?' selected':''}>${esc(t)}</option>`).join('')}</select></div>
+    <div><label>Année</label><select data-k="annee">${[0,1,2,3,4,5].map(i=>`<option${(an+i)==l.annee?' selected':''}>${an+i}</option>`).join('')}</select></div>
+    <div class="argent"><label>Montant HT</label><div style="padding:8px 0;font-weight:700">${l.pu==null?'<span class="alerte">Prix à renseigner</span>':eur(total(l))}</div></div></div>
+    <div class="row"><div><label>Catégorie</label><select data-k="cat">${CATS.map(c=>`<option value="${c[0]}"${c[0]===l.cat?' selected':''}>${c[1]}</option>`).join('')}</select></div>
+    <div><label>Nature</label><select data-k="nature">${NATURES.map(n=>`<option${n===l.nature?' selected':''}>${n}</option>`).join('')}</select></div>
+    <div><label>Étendue</label><select data-k="etendue">${['Partielle','Complète'].map(n=>`<option${n===l.etendue?' selected':''}>${n}</option>`).join('')}</select></div></div>
+    <label>Raison technique (figurera dans le rapport)</label><textarea data-k="raison" style="min-height:70px;font-size:15px">${esc(l.raison||'')}</textarea>
+    <button class="chip" onclick="supprLigne('${l.id}')">🗑 Retirer</button></div>`).join(''):'<p class="muted">Aucun poste. Utilisez « Proposer les postes depuis les désordres » ou la recherche.</p>';
+  // synthèse
+  if(tech){const parT2={};L.forEach(l=>{(parT2[l.toiture]=parT2[l.toiture]||[]).push(l);});
+    $('eSynthT').textContent='Synthèse des interventions par toiture';
+    $('eSynth').innerHTML=Object.keys(parT2).length?Object.entries(parT2).map(([t,ls])=>`<p><b>${esc(mission.plans&&mission.plans.find(p=>p.toiture===t)?mission.plans.find(p=>p.toiture===t).batiment+' – ':'')}${esc(t)}</b></p>`+
+      CATS.map(c=>{const x=ls.filter(l=>l.cat===c[0]);return x.length?`<div class="leg">${c[1]} : ${x.length} intervention(s) – ${x.map(l=>esc(l.repere||l.code||'')).filter(Boolean).join(', ')}</div>`:'';}).join('')).join(''):'<p class="muted">Aucune préconisation.</p>';
+    const parA={};L.forEach(l=>{(parA[l.annee]=parA[l.annee]||[]).push(l);});
+    $('ePluri').innerHTML=Object.keys(parA).length?'<table class="fin"><tr><th>Année</th><th>Interventions</th></tr>'+Object.keys(parA).sort().map(a=>`<tr><td>${a}</td><td>${parA[a].map(l=>CATS.find(c=>c[0]===l.cat)[1].slice(0,2)+' '+esc(l.repere||l.code||'')+' '+esc(l.designation.slice(0,50))).join('<br>')}</td></tr>`).join('')+'</table>':'<p class="muted">Aucune préconisation.</p>';
+    $('eComp').innerHTML='<table class="fin"><tr><th>Scénario</th><th class="n">Interventions</th></tr>'+e.scenarios.map(sc=>`<tr${sc.id===e.scen?' class="st"':''}><td>${sc.id} – ${esc(sc.nom)}</td><td class="n">${e.lignes.filter(l=>l.scen===sc.id).length}</td></tr>`).join('')+'</table>';
+    $('eValid').innerHTML=e.valide?`<div class="ok">✅ Préconisations validées par ${esc(e.valide.par)} le ${new Date(e.valide.le).toLocaleString('fr-FR')}.</div>`:`<h2>Validation obligatoire avant publication</h2><button class="big vert" onclick="validerEstim()"><span class="ic">✅</span>JE VALIDE CES PRÉCONISATIONS</button>`;
+    renderBiblio();return;}
+  const parT={};L.forEach(l=>{(parT[l.toiture]=parT[l.toiture]||[]).push(l);});let ht=0;let h='';
+  if(e.type==='dqe'){h='<table class="fin"><tr><th>Désignation</th><th>U</th><th class="n">Qté</th><th class="n">PU HT</th><th class="n">Montant HT</th></tr>';
+    for(const [t,ls] of Object.entries(parT)){h+=`<tr><td colspan="5"><b>${esc(t)}</b></td></tr>`;let st=0;ls.forEach(l=>{st+=total(l);h+=`<tr><td>${esc(l.code||'')} ${esc(l.designation)}</td><td>${l.unite}</td><td class="n">${l.qte??''}</td><td class="n">${eur(l.pu)}</td><td class="n">${eur(total(l))}</td></tr>`;});
+      h+=`<tr class="st"><td colspan="4">Sous-total ${esc(t)}</td><td class="n">${eur(st)}</td></tr>`;ht+=st;}}
+  else{h='<table class="fin"><tr><th>Intervention</th><th class="n">Quantité</th><th class="n">Budget HT</th></tr>';
+    for(const [t,ls] of Object.entries(parT)){h+=`<tr><td colspan="3"><b>${esc(t)}</b></td></tr>`;const parI={};ls.forEach(l=>{const k=l.repere||l.code||l.designation;(parI[k]=parI[k]||[]).push(l);});let st=0;
+      for(const [k,li] of Object.entries(parI)){const m=li.reduce((a,l)=>a+total(l),0);st+=m;h+=`<tr><td>${esc(k)} – ${esc(li[0].designation.slice(0,70))}</td><td class="n">${li[0].qte??''} ${li[0].unite}</td><td class="n">${eur(m)}</td></tr>`;}
+      h+=`<tr class="st"><td colspan="2">Budget estimatif ${esc(t)}</td><td class="n">${eur(st)}</td></tr>`;ht+=st;}}
+  const tva=Math.round(ht*e.tva)/100;const cs=e.type==='dqe'?4:2;
+  h+=`<tr class="tot"><td colspan="${cs}">Total HT${e.type==='budget'?' – budget global du bâtiment':''}</td><td class="n">${eur(ht)}</td></tr><tr><td colspan="${cs}">TVA ${e.tva} %</td><td class="n">${eur(tva)}</td></tr><tr class="tot"><td colspan="${cs}">Total TTC</td><td class="n">${eur(ht+tva)}</td></tr></table>`;
+  const manq=L.filter(l=>l.pu==null).length;if(manq)h='<p class="alerte">'+manq+' poste(s) sans prix : le total est incomplet.</p>'+h;
+  $('eSynthT').textContent=e.type==='dqe'?'DQE – récapitulatif financier':'Estimation budgétaire';$('eSynth').innerHTML=h;
+  // comparaison des scénarios
+  $('eComp').innerHTML='<table class="fin"><tr><th>Scénario</th><th class="n">Postes</th><th class="n">Total HT</th><th class="n">Total TTC</th></tr>'+e.scenarios.map(sc=>{const ls=e.lignes.filter(l=>l.scen===sc.id);const m=ls.reduce((a,l)=>a+total(l),0);
+    return `<tr${sc.id===e.scen?' class="st"':''}><td>${sc.id} – ${esc(sc.nom)}</td><td class="n">${ls.length}</td><td class="n">${eur(m)}</td><td class="n">${eur(m*(1+e.tva/100))}</td></tr>`;}).join('')+'</table>';
+  // pluriannuel
+  const parA={};L.forEach(l=>{parA[l.annee]=(parA[l.annee]||0)+total(l);});let cum=0;
+  $('ePluri').innerHTML=Object.keys(parA).length?'<table class="fin"><tr><th>Année</th><th class="n">Budget HT</th><th class="n">Budget TTC</th><th class="n">Cumul TTC</th></tr>'+Object.keys(parA).sort().map(a=>{const t=parA[a]*(1+e.tva/100);cum+=t;return `<tr><td>${a}</td><td class="n">${eur(parA[a])}</td><td class="n">${eur(t)}</td><td class="n">${eur(cum)}</td></tr>`;}).join('')+'</table><p class="muted">Choisissez l\'année de chaque poste pour étaler les travaux.</p>':'<p class="muted">Aucun poste.</p>';
+  // validation
+  $('eValid').innerHTML=e.valide?`<div class="ok">✅ Estimation validée par ${esc(e.valide.par)} le ${new Date(e.valide.le).toLocaleString('fr-FR')}. Toute modification annule cette validation.</div>`:
+    `<h2>Validation obligatoire avant publication</h2><p class="muted">Les préconisations et les montants n'apparaîtront dans le rapport et l'export qu'après votre validation.</p><button class="big vert" onclick="validerEstim()"><span class="ic">✅</span>JE VALIDE PRÉCONISATIONS ET ESTIMATIONS</button>`;
+  renderBiblio();}
+$('s-estim').addEventListener('change',async ev=>{const c=ev.target.closest('.ligne');if(!c||!ev.target.dataset.k)return;const l=E().lignes.find(x=>x.id===c.dataset.id);const k=ev.target.dataset.k;
+  let v=ev.target.value;if(k==='raison'){l.raison=v;await majEstim();return;}if(k==='qte'||k==='pu')v=v===''?null:Number(String(v).replace(',','.'));if(k==='annee')v=Number(v);l[k]=v;await majEstim();});
+function nouvelleLigne(o){const e=E();return Object.assign({id:uid('LG'),scen:e.scen,annee:new Date().getFullYear(),toiture:toitures()[0],cat:'recommande',nature:'Définitive',etendue:'Partielle',raison:''},o);}
+const PROT_LIGNES={'Gravillons':[['P04.1.01',"la protection en gravillons doit être déplacée pour accéder à l'étanchéité"],['P04.2.07',"la protection en gravillons doit être remise en place pour protéger l'étanchéité des UV et du vent"]],
+ 'Dalles sur plots':[['P03.1.01',"les dalles sur plots doivent être déposées pour accéder à l'étanchéité"],['P03.2.07',"les dalles doivent être reposées après travaux"]]};
+const REFECTION={'Gravillons':['P04.1.01','P04.1.02','P04.1.03','P04.2.01','P04.2.02','P04.2.03','P04.2.04','P04.2.05','P04.2.11','P04.2.13'],
+ 'Dalles sur plots':['P03.1.01','P03.1.02','P03.1.03','P03.2.01','P03.2.02','P03.2.03','P03.2.04','P03.2.05','P03.2.07','P03.2.12'],
+ 'Autoprotégée':['P07.01','P07.02','P07.09','P07.10','P07.11','P07.13','P07.15','P07.17']};
+function surfaceToiture(t){const p=(mission.plans||[]).find(x=>x.toiture===t);if(!p||!p.echelle)return null;
+  const z=(mission.reperes||[]).filter(r=>r.planId===p.id&&r.type==='Z'&&!r.supprime);return z.length?Math.round(z.reduce((a,r)=>a+(r.surface||0),0)*10)/10:null;}
+function perimetreToiture(t){const p=(mission.plans||[]).find(x=>x.toiture===t);if(!p||!p.echelle)return null;
+  const z=(mission.reperes||[]).filter(r=>r.planId===p.id&&r.type==='Z'&&!r.supprime);return z.length?Math.round(z.reduce((a,r)=>a+(r.perimetre||0),0)*10)/10:null;}
+async function scenariosAuto(){const e=E();const prot=mission.protection||'';const cle=Object.keys(REFECTION).find(k=>prot.includes(k)||(k==='Autoprotégée'&&/Autoprot|Sans/.test(prot)));
+  if(!e.lignes.some(l=>l.scen==='A')){toast('Proposez d\'abord les préconisations (scénario A).');return;}
+  e.scenarios[0].nom='Réparations ciblées (partielles)';
+  if(!cle){toast('Indiquez la protection de la toiture (gravillons, dalles sur plots, autoprotégée) pour proposer une réfection complète adaptée.');return;}
+  let b=e.scenarios.find(x=>x.nom.startsWith('Réfection complète'));if(!b){b={id:String.fromCharCode(65+e.scenarios.length),nom:'Réfection complète (définitive)'};e.scenarios.push(b);}
+  e.lignes=e.lignes.filter(l=>l.scen!==b.id);
+  for(const t of toitures()){const S=surfaceToiture(t),P=perimetreToiture(t);
+    for(const code of REFECTION[cle]){const x=biblio().find(y=>y.code===code);if(!x)continue;const nbEP=(mission.reperes||[]).filter(r=>r.type==='EP'&&!r.supprime&&toitureDe(r.id)===t).length;const q=x.unite==='m²'?S:x.unite==='ml'?P:x.unite==='ens'?1:(/évacuation d'eau/i.test(x.des)&&nbEP?nbEP:null);
+      e.lignes.push(Object.assign(nouvelleLigne({code,designation:x.des,unite:x.unite,qte:q,pu:x.pu,puLib:x.pu,toiture:t,cat:'recommande',nature:'Définitive',etendue:'Complète',
+        raison:`Réfection complète adaptée à une étanchéité sous protection « ${prot} » : elle traite durablement l'ensemble des désordres relevés au lieu de réparations successives.`+(q==null&&x.unite!=='u'?' Quantité à mesurer (étalonnez le plan et dessinez la zone de toiture).':'')}),{scen:b.id}));}}
+  e.scen=b.id;await majEstim();toast('Scénario '+b.id+' créé : comparez-le au scénario A.');}
+$('eRech').addEventListener('input',()=>{const q=$('eRech').value.trim().toLowerCase();if(q.length<2){$('eRes').innerHTML='';return;}
+  const r=biblio().filter(x=>(x.code+' '+x.des+' '+x.poste+' '+x.sous).toLowerCase().includes(q)).slice(0,12);
+  $('eRes').innerHTML=r.map(x=>`<div class="item" onclick="ajoutLigne('${x.code}')"><div class="t"><b>${x.code}</b> · ${esc(x.poste)}<br>${esc(x.des)}<br><span class="muted">${x.unite} · ${eur(x.pu)}</span></div></div>`).join('')||'<p class="muted">Aucun résultat.</p>';});
+async function ajoutLigne(code,extra){const x=biblio().find(b=>b.code===code);E().lignes.push(nouvelleLigne(Object.assign({code,designation:x.des,unite:x.unite,qte:null,pu:x.pu,puLib:x.pu},extra||{})));
+  $('eRech').value='';$('eRes').innerHTML='';await majEstim();toast('Poste '+code+' ajouté');}
+async function ligneLibre(){const d=prompt('Désignation du poste');if(!d)return;E().lignes.push(nouvelleLigne({code:'',designation:d,unite:'u',qte:null,pu:null,puLib:null}));await majEstim();}
+async function supprLigne(id){const e=E();const i=e.lignes.findIndex(l=>l.id===id);const l=e.lignes.splice(i,1)[0];await majEstim();toast('Poste retiré',async()=>{e.lignes.splice(i,0,l);await majEstim();});}
+const CORRESP=[[/Relevé/,/./,['P02.2.02','P02.2.05']],[/Évacuation EP/,/Platine|crapaudine|Sous-dim/,['P04.2.05']],[/Évacuation EP/,/Stagnation/,['P02.2.04']],[/Partie courante/,/./,['P02.1.01']],
+ [/Acrotère/,/Couvertine/,['P10.08']],[/Acrotère/,/Fissure/,['P09.04']],[/Joint de dilatation/,/./,['P03.2.10']],[/Émergence/,/./,['P10.11']],[/Trop-plein/,/./,['P04.2.06']],[/Protection gravillons/,/./,['P04.2.11']]];
+async function proposerLignes(){const e=E();const its=(await itemsOf(mission.id)).filter(i=>!i.supprime&&i.type==='defaut');let n=0;const an=new Date().getFullYear();const touchees=new Set();
+  for(const it of its){if(e.lignes.some(l=>l.scen===e.scen&&l.repere===it.code))continue;const q=it.quantite?Number(String(it.quantite).replace(',','.')):null;
+    const m=CORRESP.find(c=>c[0].test(it.element||'')&&c[1].test(it.desordre||''));const t=toitureDe(it.code)||toitures()[0];touchees.add(t);
+    const g=it.gravite||'À surveiller';const cat=g==='Urgent'?'prioritaire':g==='Mineur'?'preventif':'prioritaire';const annee=g==='Urgent'?an:g==='Mineur'?an+2:an+1;
+    const base={repere:it.code,toiture:t,cat,annee,etendue:'Partielle',nature:'Définitive',raison:raisonAuto(it)};
+    if(g==='Urgent'){e.lignes.push(nouvelleLigne(Object.assign({},base,{code:'',designation:'Mesure conservatoire immédiate : mise hors d\'eau provisoire (colmatage ou bâchage) au droit du désordre '+it.code,unite:'Forfait',qte:1,pu:null,puLib:null,nature:'Mesure conservatoire',
+      raison:raisonAuto(it)+' Le risque est immédiat : une mise hors d\'eau provisoire est nécessaire en attendant la réparation définitive.'})));n++;}
+    if(m)for(const code of m[2]){const x=biblio().find(b=>b.code===code);if(x){e.lignes.push(nouvelleLigne(Object.assign({},base,{code,designation:x.des,unite:x.unite,qte:x.unite==='u'?(q||1):q,pu:x.pu,puLib:x.pu})));n++;}}
+    else{e.lignes.push(nouvelleLigne(Object.assign({},base,{code:'',designation:(it.preconisation||('Traitement : '+it.desordre)).replace(/ sont préconisés?\.?$/,''),unite:it.unite||'u',qte:q,pu:null,puLib:null})));n++;}}
+  const prot=Object.keys(PROT_LIGNES).find(k=>(mission.protection||'').includes(k));
+  if(prot)for(const t of touchees){for(const [code,why] of PROT_LIGNES[prot]){if(e.lignes.some(l=>l.scen===e.scen&&l.toiture===t&&l.code===code))continue;const x=biblio().find(b=>b.code===code);
+    e.lignes.push(nouvelleLigne({code,designation:x.des,unite:x.unite,qte:null,pu:x.pu,puLib:x.pu,toiture:t,cat:'prioritaire',annee:an,raison:'Intervention compatible avec la protection en place : '+why+'. Quantité = surface d\'intervention.'}));n++;}}
+  for(const t of toitures())if(!e.lignes.some(l=>l.scen===e.scen&&l.toiture===t&&l.cat==='preventif'&&/Entretien annuel/.test(l.designation))){
+    e.lignes.push(nouvelleLigne({code:'',designation:'Entretien annuel : nettoyage des évacuations et des chéneaux, enlèvement de la végétation, contrôle visuel des relevés et des points singuliers',unite:'Forfait',qte:1,pu:null,puLib:null,toiture:t,cat:'preventif',annee:an+1,
+      raison:"Un entretien annuel prolonge la durée de vie de l'étanchéité et permet de détecter les désordres avant qu'ils ne provoquent des infiltrations."}));n++;}
+  (mission.reperes||[]).filter(r=>r.type==='TR'&&!r.supprime&&!e.lignes.some(l=>l.scen===e.scen&&l.repere===r.id)).forEach(r=>{e.lignes.push(nouvelleLigne({code:'',designation:r.label||'Travaux préconisés',unite:'Forfait',qte:1,pu:null,puLib:null,repere:r.id,toiture:toitureDe(r.id)||toitures()[0]}));n++;});
+  await majEstim();toast(n?n+' poste(s) proposés : vérifiez quantités et prix.':'Aucun nouveau désordre à chiffrer.');}
+async function ajoutScenario(){const e=E();const id=String.fromCharCode(65+e.scenarios.length);const nom=prompt('Nom du scénario '+id,'Scénario '+id+' – Réfection complète')||('Scénario '+id);
+  e.scenarios.push({id,nom});e.scen=id;await majEstim();}
+async function renommerScenario(){const e=E();const sc=e.scenarios.find(x=>x.id===e.scen);const n=prompt('Nom du scénario',sc.nom);if(n){sc.nom=n;await majEstim(false);}}
+async function dupliquerScenario(){const e=E();const src=e.scen;await ajoutScenario();e.lignes.filter(l=>l.scen===src).forEach(l=>e.lignes.push(Object.assign({},l,{id:uid('LG'),scen:e.scen})));await majEstim();}
+async function validerEstim(){const e=E();const L=e.lignes;if(!L.length){toast('Aucun poste à valider.');return;}
+  const manq=L.filter(l=>l.pu==null||l.qte==null).length;if(manq&&!confirm(manq+' poste(s) sans quantité ou sans prix. Valider quand même ?'))return;
+  if(!confirm('Je confirme avoir vérifié les quantités et les prix. Ces montants restent indicatifs et ne constituent pas un devis.'))return;
+  e.valide={par:'Rachid BELLIL',le:now()};await majEstim(false);toast('Estimation validée');}
+function renderBiblio(){const q=($('bRech').value||'').trim().toLowerCase();if(q.length<2){$('bRes').innerHTML='<p class="muted">'+biblio().length+' prix. Tapez au moins 2 lettres.</p>';return;}
+  $('bRes').innerHTML=biblio().filter(x=>(x.code+' '+x.des+' '+x.poste).toLowerCase().includes(q)).slice(0,15).map(x=>`<div class="ligne"><div class="des"><b>${x.code}</b> – ${esc(x.des)}</div>
+   <div class="row"><div><label>Unité</label><div>${x.unite}</div></div><div><label>PU HT ${x.modifie?'<span class="alerte">(modifié)</span>':''}</label><input inputmode="decimal" value="${x.pu??''}" onchange="majPrix('${x.code}',this.value)"></div></div></div>`).join('');}
+$('bRech').addEventListener('input',renderBiblio);
+async function majPrix(code,v){prixLib.pu[code]=v===''?null:Number(String(v).replace(',','.'));await put('meta',prixLib);marqueSauve();toast('Prix '+code+' mis à jour dans la bibliothèque');}
+
+/* ---- Export Excel (.xlsx) avec formules ---- */
+const xe=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function col(i){let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26);}return s;}
+function feuille(rows,larg){let x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>'+
+  larg.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+'</cols><sheetData>';
+  rows.forEach((r,ri)=>{x+=`<row r="${ri+1}">`;r.forEach((c,ci)=>{if(c==null||c==='')return;const ref=col(ci)+(ri+1);const o=typeof c==='object'?c:{v:c};const st=o.s?` s="${o.s}"`:'';
+    if(o.f)x+=`<c r="${ref}"${st}><f>${xe(o.f)}</f></c>`;else if(typeof o.v==='number')x+=`<c r="${ref}"${st}><v>${o.v}</v></c>`;else x+=`<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xe(o.v)}</t></is></c>`;});x+='</row>';});
+  return x+'</sheetData></worksheet>';}
+async function exportExcel(){const e=E();if(!e.valide){toast('Validez d\'abord l\'estimation.');return;}
+  const L=e.lignes.filter(l=>l.scen===e.scen);const sc=e.scenarios.find(x=>x.id===e.scen);const B=1,EU=2,BEU=3,W=4;
+  const r=[[{v:'VERIP ETANCHEITE – '+(e.type==='dqe'?'Détail quantitatif estimatif':'Estimation budgétaire'),s:B}],[{v:'Rapport '+mission.id+' – '+mission.site+' – '+sc.id+' – '+sc.nom}],
+    [{v:'ESTIMATION INDICATIVE – NE CONSTITUE PAS UN DEVIS CONTRACTUEL',s:W}],[{v:'Taux de TVA',s:B},{v:e.tva/100,s:5}],[],
+    ['Code','Repère','Désignation','Unité','Quantité','PU HT','Montant HT'].map(v=>({v,s:B}))];
+  const sousTot=[];const parT={};L.forEach(l=>{(parT[l.toiture]=parT[l.toiture]||[]).push(l);});
+  for(const [t,ls] of Object.entries(parT)){r.push([{v:t,s:B}]);const d=r.length+1;
+    ls.forEach(l=>{const n=r.length+1;r.push([l.code||'',l.repere||'',l.designation,l.unite,l.qte??'',l.pu==null?'':{v:l.pu,s:EU},{f:`IF(OR(E${n}="",F${n}=""),0,ROUND(E${n}*F${n},2))`,s:EU}]);});
+    const n=r.length+1;r.push(['','',{v:'Sous-total '+t,s:B},'','','',{f:`SUM(G${d}:G${n-1})`,s:BEU}]);sousTot.push('G'+n);}
+  r.push([]);const h=r.length+1;r.push(['','',{v:'TOTAL HT',s:B},'','','',{f:sousTot.length?sousTot.join('+'):'0',s:BEU}]);
+  r.push(['','',{v:'TVA',s:B},'','','',{f:`ROUND(G${h}*B4,2)`,s:BEU}]);r.push(['','',{v:'TOTAL TTC',s:B},'','','',{f:`G${h}+G${h+1}`,s:BEU}]);
+  r.push([]);r.push([{v:'Validé par '+e.valide.par+' le '+new Date(e.valide.le).toLocaleDateString('fr-FR')}]);
+  const an=[...new Set(L.map(l=>l.annee))].sort();const p=[[{v:'Programme pluriannuel – '+sc.nom,s:B}],[{v:'ESTIMATION INDICATIVE – NE CONSTITUE PAS UN DEVIS CONTRACTUEL',s:W}],[],['Année','Budget HT','Budget TTC'].map(v=>({v,s:B}))];
+  an.forEach(a=>{const n=p.length+1;p.push([String(a),{f:`SUMIFS(DQE!G:G,DQE!H:H,${a})`,s:EU},{f:`ROUND(B${n}*(1+DQE!B4),2)`,s:EU}]);});
+  // colonne H cachée-utile : année de chaque ligne du DQE
+  let i=6;for(const [t,ls] of Object.entries(parT)){i++;ls.forEach(l=>{i++;r[i-1][7]=l.annee;r[i-1][8]=CATS.find(c=>c[0]===l.cat)[1].slice(3);r[i-1][9]=l.nature;});i++;}
+  r[5][7]={v:'Année',s:B};r[5][8]={v:'Catégorie',s:B};r[5][9]={v:'Nature',s:B};
+  const c=[[{v:'Comparaison des scénarios',s:B}],[{v:'ESTIMATION INDICATIVE – NE CONSTITUE PAS UN DEVIS CONTRACTUEL',s:W}],[],['Scénario','Postes','Total HT','Total TTC'].map(v=>({v,s:B}))];
+  e.scenarios.forEach(x=>{const ls=e.lignes.filter(l=>l.scen===x.id);const m=Math.round(ls.reduce((a,l)=>a+total(l),0)*100)/100;const n=c.length+1;c.push([x.id+' – '+x.nom,ls.length,{v:m,s:EU},{f:`ROUND(C${n}*(1+DQE!B4),2)`,s:EU}]);});
+  const z=new JSZip();
+  z.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+[1,2,3].map(n=>`<Override PartName="/xl/worksheets/sheet${n}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')+'<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>');
+  z.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+  z.file('xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="DQE" sheetId="1" r:id="rId1"/><sheet name="Pluriannuel" sheetId="2" r:id="rId2"/><sheet name="Scenarios" sheetId="3" r:id="rId3"/></sheets><calcPr fullCalcOnLoad="1"/></workbook>');
+  z.file('xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+[1,2,3].map(n=>`<Relationship Id="rId${n}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${n}.xml"/>`).join('')+'<Relationship Id="rId9" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
+  z.file('xl/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0.00\\ &quot;€&quot;"/><numFmt numFmtId="165" formatCode="0%"/></numFmts><fonts count="3"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FF1A3A6B"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFEE0000"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="6"><xf/><xf fontId="1" applyFont="1"/><xf numFmtId="164" applyNumberFormat="1"/><xf fontId="1" numFmtId="164" applyFont="1" applyNumberFormat="1"/><xf fontId="2" applyFont="1"/><xf numFmtId="165" applyNumberFormat="1"/></cellXfs></styleSheet>');
+  z.file('xl/worksheets/sheet1.xml',feuille(r,[11,9,70,8,10,12,14,8,24,20]));z.file('xl/worksheets/sheet2.xml',feuille(p,[12,16,16]));z.file('xl/worksheets/sheet3.xml',feuille(c,[40,10,16,16]));
+  const blob=await z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const file=new File([blob],mission.id+' '+(e.type==='dqe'?'DQE':'Estimation')+' '+e.scen+'.xlsx',{type:blob.type});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:file.name});return;}catch(err){if(err.name==='AbortError')return;}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();}
+
+/* ================= Export / import (terminer au bureau, copie de sécurité) ================= */
+const b64=blob=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(blob);});
+async function exporter(){toast('Préparation du dossier…');
+  const its=await itemsOf(mission.id);const ids=new Set();its.forEach(i=>(i.photos||[]).forEach(p=>ids.add(p)));(mission.plans||[]).forEach(p=>{ids.add(p.blob);ids.add(p.id+'-source');(p.historique||[]).forEach(h=>ids.add(h.blob));});
+  (mission.reperes||[]).forEach(r=>(r.photos||[]).forEach(p=>ids.add(p)));
+  for(const id of [...ids]){const b=await get('blobs',id);if(b){if(b.original)ids.add(b.original);if(b.annote)ids.add(b.annote);}}
+  const blobs={};for(const id of ids){const b=await get('blobs',id);if(b){const m=Object.assign({},b);delete m.blob;blobs[id]=Object.assign(m,{data:await b64(b.blob)});}}
+  const data={format:'verip-inspection-v1',exporteLe:now(),mission,items:its,blobs};
+  const file=new File([JSON.stringify(data)],mission.id+' '+mission.site.replace(/[^\w\- ]+/g,'')+'.json',{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:mission.id});return;}catch(e){if(e.name==='AbortError')return;}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();}
+function importer(){$('fImport').value='';$('fImport').click();}
+$('fImport').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());
+  if(d.format!=='verip-inspection-v1')throw 0;
+  const ex=await get('missions',d.mission.id);if(ex&&ex.majLe>d.mission.majLe&&!confirm('La version sur cet appareil est plus récente. Remplacer quand même ?'))return;
+  for(const [id,b] of Object.entries(d.blobs)){const blob=await (await fetch(b.data)).blob();const m=Object.assign({},b);delete m.data;await put('blobs',Object.assign(m,{id,blob}));}
+  for(const it of d.items)await put('items',it);await put('missions',d.mission);toast('Inspection importée : '+d.mission.id);renderMissions();}
+  catch(err){toast('Fichier non reconnu.');}});
+
+async function terminer(){const its=(await itemsOf(mission.id)).filter(i=>!i.supprime);
+  const manq=[];if(!its.some(i=>i.type==='photo'||(i.photos&&i.photos.length)))manq.push('aucune photo');
+  if(!its.some(i=>i.type==='defaut'||i.type==='observation'))manq.push('aucun constat ni observation');
+  if(manq.length&&!confirm('Attention : '+manq.join(', ')+'. Terminer quand même ?'))return;
+  mission.statut='Terminée sur chantier';await toucherMission();toast('Inspection terminée. Exportez-la pour le bureau.');go('missions');}
+
+/* ================= Démarrage : reprise exacte de l'écran ================= */
+(async()=>{db=await openDB();majReseau();majStockage();
+  chips('nType',TYPES,false);chips('nProt',PROTS,false);
+  const ls=localStorage.getItem('verip-last-save');if(ls)$('saved').textContent='💾 Enregistré automatiquement à '+hhmm(ls);
+  if(!standalone&&/iPhone|iPad|Macintosh/.test(navigator.userAgent)&&'ontouchend' in document)
+    $('resume').insertAdjacentHTML('beforebegin','<div class="warn"><b>Installez l\'application</b> : bouton Partager ⬆️ puis « Sur l\'écran d\'accueil ». Elle s\'ouvrira ensuite même sans réseau.</div>');
+  const mid=localStorage.getItem('verip-mission');if(mid)mission=await get('missions',mid);
+  const br=localStorage.getItem('verip-brouillon');
+  if(mission&&br){const sv=JSON.parse(br);const p=sv.pref;
+    if(p==='d'){ouvrirDefaut();setChip('dElem',sv.element);setChip('dDes',sv.desordre);setChip('dGrav',sv.gravite);
+      Object.entries({dLoc:'localisation',dQte:'quantite',dObs:'observation',dPreco:'preconisation'}).forEach(([i,k])=>$(i).value=sv[k]||'');if(sv.unite)$('dUnite').value=sv.unite;}
+    if(p==='s'){ouvrirSondage();setChip('sHum',sv.humidite);Object.entries({sLoc:'localisation',sComp:'composition',sRes:'resultat'}).forEach(([i,k])=>$(i).value=sv[k]||'');}
+    if(p==='o'){ouvrirObs();$('oBrut').value=sv.brut||'';$('oPro').value=sv.texte||'';}
+    brouillon.photos=sv.photos||[];cibleP=p;lireForm();localStorage.setItem('verip-brouillon',JSON.stringify(brouillon));afficherThumbs();toast('Saisie en cours récupérée');}
+  else if(mission&&localStorage.getItem('verip-ecran')==='inspection')go('inspection');else go('missions');
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
