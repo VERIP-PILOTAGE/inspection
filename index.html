@@ -96,17 +96,26 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
     <input type="file" id="fImport" accept=".json,application/json" class="hidden">
     <div id="stockage" class="muted"></div>
   </div>
+  <div class="card">
+    <h2>Liaison PILOTAGE</h2>
+    <label style="margin-top:0">Code d'accès (à saisir une seule fois)</label><input id="codeAcces" autocomplete="off" autocapitalize="characters" placeholder="Code à 8 caractères">
+    <button class="big gris" style="margin-top:10px" onclick="majRef()"><span class="ic">🔄</span>METTRE À JOUR LES DONNEURS D'ORDRE</button>
+    <p class="muted" id="liaisonInfo"></p>
+  </div>
   <div class="warn" id="pilotageInfo">Liaison avec VERIP PILOTAGE : <b>pas encore activée</b>. Les données restent sur cet appareil (voyant gris) jusqu'à son activation.</div>
-  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.1</footer>
+  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.2</footer>
 </section>
 
 <!-- ============ NOUVELLE ============ -->
 <section id="s-nouvelle" class="hidden">
   <div class="card">
     <h2>Nouvelle inspection</h2>
-    <label>Site / copropriété</label><input id="nSite" placeholder="ex. 26-27 Bd de la Gaye">
-    <label>Adresse</label><input id="nAdr" placeholder="ex. 13009 Marseille">
-    <label>Donneur d'ordre</label><input id="nClient" placeholder="ex. Syndic …">
+    <label>Donneur d'ordre</label><select id="nClientSel"></select>
+    <input id="nClient" class="hidden" placeholder="Nom du nouveau donneur d'ordre" style="margin-top:8px">
+    <label>Site / copropriété</label><select id="nSiteSel"></select>
+    <input id="nSite" class="hidden" placeholder="Nom de la copropriété ou du site" style="margin-top:8px">
+    <label>Adresse</label><input id="nAdr" placeholder="Remplie automatiquement">
+    <p class="muted" id="refInfo"></p>
     <label>Type de toiture</label>
     <div class="chips" id="nType"></div>
     <label>Protection</label>
@@ -142,7 +151,7 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
     <h2>Signaler un défaut</h2>
     <label>1. Élément</label><div class="chips" id="dElem"></div>
     <label>2. Désordre</label><div class="chips" id="dDes"><span class="muted">Choisissez d'abord l'élément.</span></div>
-    <label>3. Localisation</label><input id="dLoc" placeholder="ex. acrotère nord, terrasse 3">
+    <label>3. Localisation</label><select id="dLocSel" onchange="choixLoc('d')"></select><input id="dLoc" style="margin-top:8px" placeholder="Précision : ex. acrotère nord">
     <div class="row">
       <div><label>Quantité</label><input id="dQte" inputmode="decimal" placeholder="ex. 2"></div>
       <div><label>Unité</label><select id="dUnite"><option>m</option><option>m²</option><option>u</option><option>ml</option></select></div>
@@ -162,7 +171,7 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
 <section id="s-sondage" class="hidden">
   <div class="card">
     <h2>Réaliser un sondage</h2>
-    <label>Localisation</label><input id="sLoc" placeholder="ex. terrasse 2, angle sud-est">
+    <label>Localisation</label><select id="sLocSel" onchange="choixLoc('s')"></select><input id="sLoc" style="margin-top:8px" placeholder="Précision : ex. angle sud-est">
     <label>Composition relevée (de haut en bas)</label>
     <textarea id="sComp" placeholder="ex. gravillons 5 cm / bicouche élastomère / isolant PSE 60 mm / pare-vapeur / dalle béton"></textarea>
     <label>Humidité de l'isolant</label><div class="chips" id="sHum"></div>
@@ -308,11 +317,15 @@ const uid=p=>p+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(
 const now=()=>new Date().toISOString();
 const hhmm=d=>new Date(d).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const BOUTONS=new Set(['annOutils']);
 function chips(el,list,multi,onchange){const c=$(el);c.innerHTML='';c.dataset.val='';
+  if(!BOUTONS.has(el)&&!multi){const sl=document.createElement('select');sl.innerHTML='<option value="">— Choisir —</option>'+list.map(v=>`<option>${esc(v)}</option>`).join('');
+    sl.onchange=()=>{c.dataset.val=sl.value;onchange&&onchange(sl.value);};c.appendChild(sl);return;}
   list.forEach(v=>{const b=document.createElement('button');b.className='chip';b.textContent=v;b.type='button';
     b.onclick=()=>{if(!multi)[...c.children].forEach(x=>x.classList.remove('sel'));b.classList.toggle('sel');
       c.dataset.val=[...c.querySelectorAll('.sel')].map(x=>x.textContent).join(', ');onchange&&onchange(c.dataset.val);};c.appendChild(b);});}
-function setChip(el,v){[...$(el).children].forEach(b=>{if(b.textContent===v)b.click();});}
+function setChip(el,v){if(v==null||v==='')return;const sl=$(el).querySelector('select');if(sl){sl.value=v;sl.dispatchEvent(new Event('change'));return;}[...$(el).children].forEach(b=>{if(b.textContent===v)b.click();});}
+function selVal(el,v){const sl=$(el).querySelector('select');if(sl){sl.value=v;$(el).dataset.val=v;}}
 let toastTimer;
 function toast(msg,undo){$('toastTxt').textContent=msg;const b=$('toastBtn');b.style.display=undo?'':'none';b.onclick=()=>{undo&&undo();$('toast').style.display='none';};
   $('toast').style.display='flex';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.display='none',undo?6000:2500);}
@@ -352,20 +365,52 @@ let mission=null, brouillon=null;
 async function go(s){document.querySelectorAll('main>section').forEach(x=>x.classList.add('hidden'));$('s-'+s).classList.remove('hidden');
   $('btnBack').classList.toggle('hidden',s==='missions');scrollTo(0,0);
   localStorage.setItem('verip-ecran',s);if(mission)localStorage.setItem('verip-mission',mission.id);
-  if(s==='missions'){$('titre').textContent='VERIP Inspection';await renderMissions();}
+  if(s==='missions'){$('titre').textContent='VERIP Inspection';await renderMissions();renderLiaison();}
+  if(s==='nouvelle'){remplirDonneurs();['nSite','nAdr','nClient'].forEach(i=>$(i).value='');}
   if(s==='inspection')await renderInspection();
   if(s==='plans')await renderPlans();
   if(s==='photos')await renderPhotos();
   if(s==='estim')await renderEstim();}
 
 /* ================= Missions ================= */
-const TYPES=['Terrasse inaccessible','Terrasse accessible','Terrasse technique','Toiture végétalisée','Bac acier'];
-const PROTS=['Gravillons','Dalles sur plots','Autoprotégée','Végétalisée','Sans protection'];
+const TYPES=['Terrasse inaccessible','Terrasse accessible','Terrasse technique','Toiture végétalisée','Bac acier','Toiture bois'];
+const PROTS=['Gravillons','Dalles sur plots','Autoprotégée','Végétalisée','Carrelage','Béton','Enrobé (parking)','Sans protection'];
+/* ---- Référentiel PILOTAGE : donneurs d'ordre et copropriétés (gardé sur l'appareil pour le hors connexion) ---- */
+const API_URL='https://script.google.com/macros/s/AKfycbzSdSAENRWgJz4IF07v59yo7m-o_wXmZ8X1QirBAZMPUAPQAN-rr2KNj5onqXw7WkNd/exec';
+let REF={donneurs:[],sites:[],le:null};
+async function chargerRef(){const r=await get('meta','referentiel');if(r)REF=r.data;}
+const ORDRE_TYPES=['Syndic','Bailleur','Marché public','Privé','Particulier'];
+function remplirDonneurs(){const sl=$('nClientSel');const g={};REF.donneurs.forEach(d=>{(g[d.type]=g[d.type]||[]).push(d);});
+  const types=Object.keys(g).sort((a,b)=>(ORDRE_TYPES.indexOf(a)+1||99)-(ORDRE_TYPES.indexOf(b)+1||99));
+  sl.innerHTML='<option value="">— Choisir le donneur d\'ordre —</option>'+types.map(t=>`<optgroup label="${esc(t)}">`+g[t].map(d=>`<option value="${d.id}">${esc(d.nom)}</option>`).join('')+'</optgroup>').join('')+'<option value="__autre">➕ Autre donneur d\'ordre (saisir)</option>';
+  $('refInfo').textContent=REF.le?`Liste PILOTAGE du ${new Date(REF.le).toLocaleString('fr-FR')} : ${REF.donneurs.length} donneurs d'ordre, ${REF.sites.length} sites.`:'Liste des donneurs d\'ordre pas encore téléchargée : voir « Liaison PILOTAGE » sur l\'écran des missions.';
+  remplirSites();}
+function remplirSites(){const id=$('nClientSel').value;$('nClient').classList.toggle('hidden',id!=='__autre');
+  const ss=REF.sites.filter(x=>x.clientId===id);const sl=$('nSiteSel');
+  sl.innerHTML=(id&&id!=='__autre'?`<option value="">— ${ss.length} site(s) connu(s) —</option>`:'<option value="">— Choisir d\'abord le donneur d\'ordre —</option>')+ss.map((x,i)=>`<option value="${i}">${esc(x.nom)}</option>`).join('')+'<option value="__nouveau">➕ Nouvelle copropriété / nouveau site (saisir)</option>';
+  sl.dataset.ids=JSON.stringify(ss);$('nSite').classList.add('hidden');}
+function choisirSite(){const sl=$('nSiteSel');const v=sl.value;$('nSite').classList.toggle('hidden',v!=='__nouveau');
+  if(v===''||v==='__nouveau'){if(v==='__nouveau'){$('nSite').value='';$('nAdr').value='';$('nSite').focus();}return;}
+  const x=JSON.parse(sl.dataset.ids)[Number(v)];$('nSite').value=x.nom;$('nAdr').value=x.adresse||'';
+  if(!x.adresse)toast('Adresse absente dans PILOTAGE : complétez-la.');}
+async function majRef(){const code=$('codeAcces').value.trim()||localStorage.getItem('verip-code')||'';
+  if(!API_URL){toast('Liaison PILOTAGE pas encore publiée.');return;}if(!code){toast('Saisissez le code d\'accès.');return;}
+  if(!navigator.onLine){toast('Pas de réseau : la liste actuelle reste utilisable.');return;}
+  toast('Téléchargement de la liste PILOTAGE…');
+  try{const r=await fetch(API_URL,{method:'POST',body:JSON.stringify({code,action:'referentiel'})});const j=await r.json();
+    if(!j.ok){toast(j.erreur==='code'?'Code d\'accès incorrect.':'Erreur PILOTAGE : '+j.erreur);return;}
+    localStorage.setItem('verip-code',code);REF={donneurs:j.donneurs,sites:j.sites,le:j.le};await put('meta',{k:'referentiel',data:REF});
+    toast(`Liste à jour : ${REF.donneurs.length} donneurs d'ordre, ${REF.sites.length} sites`);renderLiaison();}
+  catch(err){toast('Connexion à PILOTAGE impossible. Réessayez.');}}
+function renderLiaison(){$('codeAcces').value=localStorage.getItem('verip-code')||'';
+  $('liaisonInfo').textContent=REF.le?`Dernière mise à jour : ${new Date(REF.le).toLocaleString('fr-FR')} – ${REF.donneurs.length} donneurs d'ordre, ${REF.sites.length} sites.`:'Liste jamais téléchargée.';}
 async function numeroRapport(){const d=new Date();const aamm=String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0');
   const k='compteur-'+aamm;const m=(await get('meta',k))||{k,n:0};m.n++;await put('meta',m);return 'RI-'+aamm+'-'+String(m.n).padStart(3,'0');}
-async function creerMission(){const site=$('nSite').value.trim();if(!site){toast('Indiquez le site.');return;}
+async function creerMission(){const cid=$('nClientSel').value;if(!cid){toast('Choisissez le donneur d\'ordre.');return;}
+  if(cid!=='__autre')$('nClient').value=(REF.donneurs.find(d=>d.id===cid)||{}).nom||'';
+  const site=$('nSite').value.trim();if(!site){toast('Choisissez ou saisissez le site.');return;}
   const id=await numeroRapport();
-  mission={id,site,adresse:$('nAdr').value.trim(),client:$('nClient').value.trim(),type:$('nType').dataset.val,protection:$('nProt').dataset.val,
+  mission={id,site,adresse:$('nAdr').value.trim(),client:$('nClient').value.trim(),clientId:cid==='__autre'?'':cid,typeClient:(REF.donneurs.find(d=>d.id===cid)||{}).type||'',type:$('nType').dataset.val,protection:$('nProt').dataset.val,
     statut:'En cours',creeLe:now(),majLe:now(),sync:'local',plans:[]};
   await put('missions',mission);marqueSauve();['nSite','nAdr','nClient'].forEach(i=>$(i).value='');go('inspection');}
 async function renderMissions(){const ms=(await all('missions')).filter(m=>!m.supprime).sort((a,b)=>b.majLe.localeCompare(a.majLe));
@@ -432,7 +477,11 @@ function lireForm(){if(!brouillon)return;const p=brouillon.pref;
   if(p==='o')Object.assign(brouillon,{brut:$('oBrut').value,texte:$('oPro').value});}
 document.addEventListener('input',e=>{if(brouillon&&e.target.closest('#s-defaut,#s-sondage,#s-obs'))sauverBrouillon();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&brouillon)sauverBrouillon();});
-function nouveauBrouillon(pref,type){brouillon={pref,type,photos:[]};cibleP=pref;}
+function nouveauBrouillon(pref,type){brouillon={pref,type,photos:[]};cibleP=pref;if(pref==='d'||pref==='s')remplirLoc(pref);}
+function remplirLoc(p){const opts=[];(mission.plans||[]).forEach(pl=>{opts.push(pl.toiture);(mission.reperes||[]).filter(r=>r.planId===pl.id&&r.type==='Z'&&!r.supprime).forEach(z=>opts.push(pl.toiture+' – '+z.id+(z.label?' '+z.label:'')));});
+  ['Acrotère nord','Acrotère sud','Acrotère est','Acrotère ouest','Partie courante','Angle','Évacuation','Émergence','Joint de dilatation','Seuil / porte-fenêtre'].forEach(x=>opts.push(x));
+  $(p+'LocSel').innerHTML='<option value="">— Choisir la localisation —</option>'+opts.map(o=>`<option>${esc(o)}</option>`).join('');}
+function choixLoc(p){const v=$(p+'LocSel').value;if(!v)return;const i=$(p+'Loc');i.value=i.value?(i.value.includes(v)?i.value:v+', '+i.value):v;i.dispatchEvent(new Event('change'));if(brouillon)sauverBrouillon();}
 
 /* ---- Défaut ---- */
 function texteDefaut(){const e=$('dElem').dataset.val,d=$('dDes').dataset.val,l=$('dLoc').value.trim(),q=$('dQte').value.trim(),u=$('dUnite').value;if(!e||!d)return;
@@ -497,16 +546,15 @@ $('fPlan').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)r
   await toucherMission();renderPlans();});
 async function renderPlans(){const ps=mission.plans||[];
   $('plSel').innerHTML=ps.length?'':'<span class="muted">Aucun plan. Importez un PDF, une image ou une vue aérienne.</span>';
-  ps.forEach(p=>{const b=document.createElement('button');b.className='chip'+(p.id===planCourant?' sel':'');b.textContent=p.batiment+' · '+p.toiture;b.onclick=()=>{planCourant=p.id;renderPlans();};$('plSel').appendChild(b);});
   if(!planCourant&&ps.length)planCourant=ps[0].id;
+  if(ps.length){const sl=document.createElement('select');sl.innerHTML=ps.map(p=>`<option value="${p.id}"${p.id===planCourant?' selected':''}>${esc(p.batiment+' · '+p.toiture)}</option>`).join('');sl.onchange=()=>{planCourant=sl.value;renderPlans();};$('plSel').appendChild(sl);}
   const p=ps.find(x=>x.id===planCourant);$('planZone').classList.toggle('hidden',!p);if(!p)return;
-  [...$('plSel').children].forEach((b,i)=>b.classList.toggle('sel',ps[i]&&ps[i].id===planCourant));
   $('plTitre').textContent=p.batiment+' – '+p.toiture;$('planImg').src=await blobURL(p.blob);
   $('planBox').style.width=(zoomPlan*100)+'%';
   const cal=$('calques');cal.innerHTML='';Object.entries(CAL).forEach(([k,v])=>{const b=document.createElement('button');b.className='chip'+(calVis.has(k)?' sel':'');b.textContent=v.e+' '+v.n;
     b.onclick=()=>{calVis.has(k)?calVis.delete(k):calVis.add(k);renderPlans();};cal.appendChild(b);});
-  const md=$('modes');md.innerHTML='';[['','✋ Consulter']].concat(Object.entries(CAL).map(([k,v])=>[k,v.e+' '+v.n])).forEach(([k,l])=>{const b=document.createElement('button');
-    b.className='chip'+(modePlan===k?' sel':'');b.textContent=l;b.onclick=()=>{modePlan=k;ptsZone=[];renderPlans();};md.appendChild(b);});
+  const md=$('modes');md.innerHTML='';{const sl=document.createElement('select');sl.innerHTML=[['','✋ Consulter (toucher un repère)']].concat(Object.entries(CAL).map(([k,v])=>[k,v.e+' '+v.n])).map(([k,l])=>`<option value="${k}"${modePlan===k?' selected':''}>${l}</option>`).join('')+(modePlan==='ECH'?'<option value="ECH" selected>📏 Étalonnage en cours</option>':'');
+    sl.onchange=()=>{modePlan=sl.value;ptsZone=[];renderPlans();};md.appendChild(sl);}
   $('echInfo').textContent=p.echelle?'Échelle réglée : surfaces calculées':'Échelle non réglée';
   $('modeAide').textContent=modePlan==='ECH'?'Touchez deux points dont vous connaissez la distance réelle.':!modePlan?'Touchez un repère pour voir sa fiche et ses photos.':CAL[modePlan].zone?'Touchez les angles de la zone l\'un après l\'autre, puis « Terminer la zone ».':'Touchez le plan à l\'endroit exact.';
   $('btnZone').classList.toggle('hidden',!(modePlan&&CAL[modePlan]&&CAL[modePlan].zone&&ptsZone.length>=3));
@@ -558,8 +606,8 @@ async function supprRepere(id){if(!confirm('Supprimer le repère '+id+' ? Son nu
 let filtrePh='';
 async function photosMission(){return (await all('blobs')).filter(b=>b.missionId===mission.id&&b.code&&!b.supprime).sort((a,b)=>a.code.localeCompare(b.code));}
 async function renderPhotos(){const ph=await photosMission();const liens=[...new Set(ph.map(p=>p.lien).filter(Boolean))].sort();
-  const f=$('phFiltre');f.innerHTML='';['Toutes'].concat(liens).forEach(l=>{const b=document.createElement('button');b.className='chip'+((filtrePh||'Toutes')===l?' sel':'');b.textContent=l;
-    b.onclick=()=>{filtrePh=l==='Toutes'?'':l;renderPhotos();};f.appendChild(b);});
+  const f=$('phFiltre');f.innerHTML='';const sl=document.createElement('select');sl.innerHTML=['Toutes les photos'].concat(liens).map(l=>`<option${(filtrePh||'Toutes les photos')===l?' selected':''}>${esc(l)}</option>`).join('');
+  sl.onchange=()=>{filtrePh=sl.value==='Toutes les photos'?'':sl.value;renderPhotos();};f.appendChild(sl);
   const h=[];for(const p of ph.filter(p=>!filtrePh||p.lien===filtrePh))h.push(`<span class="ph"><img src="${await photoURL(p.id)}" onclick="ouvrirAnnot('${p.id}','photos')"><b>${p.code}${p.lien?' · '+p.lien:''}</b></span>`);
   $('phListe').innerHTML=h.join('')||'<span class="muted">Aucune photo.</span>';}
 $('fMulti').addEventListener('change',async e=>{const fs=[...e.target.files];let n=0;for(const f of fs){const id=await stockerPhoto(f);
@@ -606,22 +654,22 @@ let prixLib=null;
 async function chargerPrix(){const m=(await get('meta','prix'))||{k:'prix',pu:{},ajouts:[]};prixLib=m;}
 function biblio(){const base=(window.CATALOGUE_PILOTAGE||[]).map(r=>({code:r[0],poste:r[1],sous:r[2],des:r[3],unite:r[4]==='m3'?'m³':r[4],pu:r[5]}));
   return base.concat(prixLib.ajouts||[]).map(r=>Object.assign({},r,{pu:prixLib.pu[r.code]!=null?prixLib.pu[r.code]:r.pu,modifie:prixLib.pu[r.code]!=null}));}
-function E(){if(!mission.estim){const cl=(mission.client||'').toLowerCase();
-  mission.estim={type:'technique',tva:/syndic|copro|particulier|m\.|mme/.test(cl)?10:20,masquer:false,scenarios:[{id:'A',nom:'Scénario A'}],scen:'A',lignes:[],valide:null};}return mission.estim;}
+function E(){if(!mission.estim){const cl=(mission.client||'').toLowerCase();const tc=mission.typeClient||'';
+  mission.estim={type:'technique',tva:(/Syndic|Particulier/.test(tc)||(!tc&&/syndic|copro|particulier|m\.|mme/.test(cl)))?10:20,masquer:false,scenarios:[{id:'A',nom:'Scénario A'}],scen:'A',lignes:[],valide:null};}return mission.estim;}
 async function majEstim(invalider=true){const e=E();if(invalider&&e.valide){e.valide=null;toast('Estimation modifiée : nouvelle validation nécessaire');}await toucherMission();renderEstim();}
 function toitures(){const t=[...new Set((mission.plans||[]).map(p=>p.toiture))];return t.length?t:['Toiture T01'];}
 function toitureDe(code){const r=(mission.reperes||[]).find(x=>x.id===code);if(!r)return null;const p=(mission.plans||[]).find(x=>x.id===r.planId);return p?p.toiture:null;}
 const total=l=>(l.pu==null||l.qte==null||l.qte==='')?0:Math.round(Number(l.qte)*Number(l.pu)*100)/100;
 async function renderEstim(){if(!prixLib)await chargerPrix();const e=E();
   chips('eType',Object.values(TYPES_RAP).map(x=>x[0]),false,async v=>{e.type=Object.keys(TYPES_RAP).find(k=>TYPES_RAP[k][0]===v);await majEstim(false);});
-  [...$('eType').children].forEach(b=>b.classList.toggle('sel',b.textContent===TYPES_RAP[e.type][0]));$('eTypeAide').textContent=TYPES_RAP[e.type][1];
+  selVal('eType',TYPES_RAP[e.type][0]);$('eTypeAide').textContent=TYPES_RAP[e.type][1];
   const tech=e.type==='technique';document.body.classList.toggle('sans-argent',tech);
   chips('eTva',['TVA 10 % (syndic, particulier)','TVA 20 % (marché privé ou public)'],false,async v=>{e.tva=v.includes('10')?10:20;await majEstim();});
-  [...$('eTva').children].forEach(b=>b.classList.toggle('sel',b.textContent.includes(e.tva+' %')));
+  selVal('eTva',e.tva===10?'TVA 10 % (syndic, particulier)':'TVA 20 % (marché privé ou public)');
   chips('eScen',e.scenarios.map(x=>x.id+' – '+x.nom.replace(/^Scénario [A-Z] ?–? ?/,'')),false,v=>{e.scen=v.split(' – ')[0];renderEstim();});
-  [...$('eScen').children].forEach((b,i)=>b.classList.toggle('sel',e.scenarios[i].id===e.scen));
+  {const sc=e.scenarios.find(x=>x.id===e.scen);selVal('eScen',sc.id+' – '+sc.nom.replace(/^Scénario [A-Z] ?–? ?/,''));}
   chips('eMasq',['Afficher les montants au client','Masquer toute information financière'],false,async v=>{e.masquer=v.startsWith('Masquer');await majEstim(false);});
-  [...$('eMasq').children].forEach((b,i)=>b.classList.toggle('sel',i===(e.masquer?1:0)));
+  selVal('eMasq',e.masquer?'Masquer toute information financière':'Afficher les montants au client');
   const L=e.lignes.filter(l=>l.scen===e.scen);const T=toitures();const an=new Date().getFullYear();
   $('eLignesT').textContent='Postes du scénario '+e.scen+' ('+L.length+')';
   $('eLignes').innerHTML=L.length?L.slice().sort((a,b)=>CATS.findIndex(c=>c[0]===a.cat)-CATS.findIndex(c=>c[0]===b.cat)).map(l=>`<div class="ligne cat-${l.cat}" data-id="${l.id}"><div class="des"><b>${esc(l.code||'Libre')}</b>${l.repere?' · repère <b>'+l.repere+'</b>':''} – ${esc(l.designation)}</div>
@@ -796,7 +844,8 @@ async function terminer(){const its=(await itemsOf(mission.id)).filter(i=>!i.sup
 
 /* ================= Démarrage : reprise exacte de l'écran ================= */
 (async()=>{db=await openDB();majReseau();majStockage();
-  chips('nType',TYPES,false);chips('nProt',PROTS,false);
+  chips('nType',TYPES,false);chips('nProt',PROTS,false);await chargerRef();
+  $('nClientSel').onchange=remplirSites;$('nSiteSel').onchange=choisirSite;
   const ls=localStorage.getItem('verip-last-save');if(ls)$('saved').textContent='💾 Enregistré automatiquement à '+hhmm(ls);
   if(!standalone&&/iPhone|iPad|Macintosh/.test(navigator.userAgent)&&'ontouchend' in document)
     $('resume').insertAdjacentHTML('beforebegin','<div class="warn"><b>Installez l\'application</b> : bouton Partager ⬆️ puis « Sur l\'écran d\'accueil ». Elle s\'ouvrira ensuite même sans réseau.</div>');
