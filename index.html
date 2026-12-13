@@ -103,7 +103,7 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
     <p class="muted" id="liaisonInfo"></p>
   </div>
   <div class="warn" id="pilotageInfo">Liaison avec VERIP PILOTAGE : <b>pas encore activée</b>. Les données restent sur cet appareil (voyant gris) jusqu'à son activation.</div>
-  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.2</footer>
+  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.3</footer>
 </section>
 
 <!-- ============ NOUVELLE ============ -->
@@ -366,7 +366,7 @@ async function go(s){document.querySelectorAll('main>section').forEach(x=>x.clas
   $('btnBack').classList.toggle('hidden',s==='missions');scrollTo(0,0);
   localStorage.setItem('verip-ecran',s);if(mission)localStorage.setItem('verip-mission',mission.id);
   if(s==='missions'){$('titre').textContent='VERIP Inspection';await renderMissions();renderLiaison();}
-  if(s==='nouvelle'){remplirDonneurs();['nSite','nAdr','nClient'].forEach(i=>$(i).value='');}
+  if(s==='nouvelle'){remplirDonneurs();['nSite','nAdr','nClient'].forEach(i=>$(i).value='');majRef(true);}
   if(s==='inspection')await renderInspection();
   if(s==='plans')await renderPlans();
   if(s==='photos')await renderPhotos();
@@ -393,17 +393,21 @@ function choisirSite(){const sl=$('nSiteSel');const v=sl.value;$('nSite').classL
   if(v===''||v==='__nouveau'){if(v==='__nouveau'){$('nSite').value='';$('nAdr').value='';$('nSite').focus();}return;}
   const x=JSON.parse(sl.dataset.ids)[Number(v)];$('nSite').value=x.nom;$('nAdr').value=x.adresse||'';
   if(!x.adresse)toast('Adresse absente dans PILOTAGE : complétez-la.');}
-async function majRef(){const code=$('codeAcces').value.trim()||localStorage.getItem('verip-code')||'';
+async function majRef(auto){const code=(auto?'':$('codeAcces').value.trim())||localStorage.getItem('verip-code')||'';
+  if(auto&&(!code||!navigator.onLine))return;
   if(!API_URL){toast('Liaison PILOTAGE pas encore publiée.');return;}if(!code){toast('Saisissez le code d\'accès.');return;}
   if(!navigator.onLine){toast('Pas de réseau : la liste actuelle reste utilisable.');return;}
-  toast('Téléchargement de la liste PILOTAGE…');
+  if(!auto)toast('Téléchargement de la liste PILOTAGE…');
   try{const r=await fetch(API_URL,{method:'POST',body:JSON.stringify({code,action:'referentiel'})});const j=await r.json();
-    if(!j.ok){toast(j.erreur==='code'?'Code d\'accès incorrect.':'Erreur PILOTAGE : '+j.erreur);return;}
+    if(!j.ok){if(auto&&j.erreur!=='code')return;toast(j.erreur==='code'?'Code d\'accès incorrect.':'Erreur PILOTAGE : '+j.erreur);return;}
     localStorage.setItem('verip-code',code);REF={donneurs:j.donneurs,sites:j.sites,le:j.le};await put('meta',{k:'referentiel',data:REF});
-    toast(`Liste à jour : ${REF.donneurs.length} donneurs d'ordre, ${REF.sites.length} sites`);renderLiaison();}
-  catch(err){toast('Connexion à PILOTAGE impossible. Réessayez.');}}
+    if(!auto)toast(`Liste à jour : ${REF.donneurs.length} donneurs d'ordre, ${REF.sites.length} sites`);renderLiaison();
+    if(!$('s-nouvelle').classList.contains('hidden')){const c=$('nClientSel').value,si=$('nSiteSel').value;remplirDonneurs();$('nClientSel').value=c;remplirSites();$('nSiteSel').value=si;}}
+  catch(err){if(!auto)toast('Connexion à PILOTAGE impossible. Réessayez.');}}
+/* Mise à jour automatique : au lancement, à l'ouverture de « Nouvelle inspection » et au retour du réseau */
+addEventListener('online',()=>majRef(true));
 function renderLiaison(){$('codeAcces').value=localStorage.getItem('verip-code')||'';
-  $('liaisonInfo').textContent=REF.le?`Dernière mise à jour : ${new Date(REF.le).toLocaleString('fr-FR')} – ${REF.donneurs.length} donneurs d'ordre, ${REF.sites.length} sites.`:'Liste jamais téléchargée.';}
+  $('liaisonInfo').textContent=REF.le?`Dernière mise à jour : ${new Date(REF.le).toLocaleString('fr-FR')} – ${REF.donneurs.length} donneurs d'ordre, ${REF.sites.length} sites.`:'Liste jamais téléchargée.';$('liaisonInfo').textContent+=' Mise à jour automatique à chaque ouverture dès qu\'il y a du réseau.';}
 async function numeroRapport(){const d=new Date();const aamm=String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0');
   const k='compteur-'+aamm;const m=(await get('meta',k))||{k,n:0};m.n++;await put('meta',m);return 'RI-'+aamm+'-'+String(m.n).padStart(3,'0');}
 async function creerMission(){const cid=$('nClientSel').value;if(!cid){toast('Choisissez le donneur d\'ordre.');return;}
@@ -845,7 +849,7 @@ async function terminer(){const its=(await itemsOf(mission.id)).filter(i=>!i.sup
 /* ================= Démarrage : reprise exacte de l'écran ================= */
 (async()=>{db=await openDB();majReseau();majStockage();
   chips('nType',TYPES,false);chips('nProt',PROTS,false);await chargerRef();
-  $('nClientSel').onchange=remplirSites;$('nSiteSel').onchange=choisirSite;
+  $('nClientSel').onchange=remplirSites;$('nSiteSel').onchange=choisirSite;setTimeout(()=>majRef(true),1500);
   const ls=localStorage.getItem('verip-last-save');if(ls)$('saved').textContent='💾 Enregistré automatiquement à '+hhmm(ls);
   if(!standalone&&/iPhone|iPad|Macintosh/.test(navigator.userAgent)&&'ontouchend' in document)
     $('resume').insertAdjacentHTML('beforebegin','<div class="warn"><b>Installez l\'application</b> : bouton Partager ⬆️ puis « Sur l\'écran d\'accueil ». Elle s\'ouvrira ensuite même sans réseau.</div>');
