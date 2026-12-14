@@ -119,7 +119,7 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
     <p class="muted" id="liaisonInfo"></p>
   </details>
 
-  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.10</footer>
+  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.12</footer>
 </section>
 
 <!-- ============ NOUVELLE ============ -->
@@ -226,12 +226,14 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
   <button class="big gris hidden" id="btnAutreAe" onclick="AE.ouvert=true;renderPlans();vueAerienne(true)"><span class="ic">🛰️</span>AJOUTER UNE AUTRE TOITURE (VUE AÉRIENNE)</button>
   <div class="card" id="aerienne">
     <h2>🛰️ Vue aérienne officielle (IGN + cadastre)</h2>
-    <p class="muted">Photo aérienne IGN et plan cadastral, services publics gratuits. Touchez la photo sur la bonne toiture pour la centrer, puis validez.</p>
+    <p class="muted">Photo aérienne IGN et plan cadastral, services publics gratuits. <b>Déplacez la photo</b> en la faisant glisser (souris ou doigt), <b>zoomez</b> avec la molette ou en pinçant, puis <b>touchez la bonne toiture : le plan est créé en un clic</b>.</p>
     <div class="row"><input id="aeQ" placeholder="Adresse à rechercher"><button class="chip" style="flex:0 0 auto" onclick="vueAerienne(true)">🔎</button></div>
     <p class="muted" id="aeInfo"></p>
-    <div id="aeBox" class="hidden" style="position:relative;width:100%;aspect-ratio:1/1;border-radius:10px;overflow:hidden;background:#ddd;margin-top:8px">
-      <img id="aeOrtho" alt="" style="position:absolute;inset:0;width:100%;height:100%">
-      <img id="aeCad" alt="" style="position:absolute;inset:0;width:100%;height:100%">
+    <div id="aeBox" class="hidden" style="position:relative;width:100%;aspect-ratio:1/1;border-radius:10px;overflow:hidden;background:#ddd;margin-top:8px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none">
+      <div id="aeCouche" style="position:absolute;inset:0;transform-origin:50% 50%">
+      <img id="aeOrtho" alt="" draggable="false" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none">
+      <img id="aeCad" alt="" draggable="false" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none">
+      </div>
       <div style="position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border:3px solid #FFC000;border-radius:50%;pointer-events:none"></div>
     </div>
     <div id="aeCtl" class="hidden">
@@ -244,7 +246,7 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
   <div id="planZone" class="hidden">
     <div class="card">
       <h2 id="plTitre"></h2>
-      <div class="row" style="margin-bottom:6px"><button class="chip" onclick="renommerPlan()">✏️ Renommer</button><button class="chip" onclick="document.getElementById('metresCard').scrollIntoView({behavior:'smooth'})">📐 Métrés</button></div>
+      <div class="row" style="margin-bottom:6px"><button class="chip" onclick="renommerPlan()">✏️ Renommer</button><button class="chip" onclick="supprimerPlan()" style="color:#EE0000">🗑 Supprimer ce plan</button><button class="chip" onclick="document.getElementById('metresCard').scrollIntoView({behavior:'smooth'})">📐 Métrés</button></div>
       <label style="margin-top:0">Je place sur le plan</label><div class="chips" id="modes"></div>
       <details style="margin-top:8px"><summary class="muted">Afficher / masquer des éléments du plan</summary><div class="chips" id="calques" style="margin-top:8px"></div></details>
       <p class="muted" id="modeAide"></p>
@@ -745,8 +747,28 @@ async function vueAerienne(manuel){$('aeQ').value=$('aeQ').value||mission.adress
 function aeZoom(d){AE.demi=Math.max(15,Math.min(400,AE.demi*(d>0?0.6:1.6)));aeAfficher();}
 function aePan(dx,dy){const k=AE.demi*0.6/111320;AE.lat+=dy*k;AE.lon+=dx*k/Math.cos(AE.lat*Math.PI/180);aeAfficher();}
 function aeCadastre(){AE.cad=!AE.cad;aeAfficher();}
-$('aeBox').addEventListener('click',e=>{const r=$('aeBox').getBoundingClientRect();const fx=(e.clientX-r.left)/r.width-0.5,fy=0.5-(e.clientY-r.top)/r.height;
-  const k=AE.demi*2/111320;AE.lat+=fy*k;AE.lon+=fx*k/Math.cos(AE.lat*Math.PI/180);aeAfficher();});
+/* Déplacement à la souris ou au doigt, zoom molette / pincement, toucher = valider la toiture en un clic */
+const AEP={pts:new Map(),dx:0,dy:0,sc:1,d0:0,bouge:false,occupe:false};
+function aeTransfo(){$('aeCouche').style.transform=`translate(${AEP.dx}px,${AEP.dy}px) scale(${AEP.sc})`;}
+function aeAppliquer(){const r=$('aeBox').getBoundingClientRect();const m=AE.demi*2/r.width;
+  AE.lat+=AEP.dy*m/AEP.sc/111320;AE.lon-=AEP.dx*m/AEP.sc/111320/Math.cos(AE.lat*Math.PI/180);
+  if(AEP.sc!==1)AE.demi=Math.max(15,Math.min(400,AE.demi/AEP.sc));
+  const fin=()=>{AEP.dx=AEP.dy=0;AEP.sc=1;aeTransfo();};$('aeOrtho').onload=fin;$('aeOrtho').onerror=fin;aeAfficher();}
+$('aeBox').addEventListener('pointerdown',e=>{if(AEP.occupe)return;$('aeBox').setPointerCapture(e.pointerId);AEP.pts.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY});
+  if(AEP.pts.size===1)AEP.bouge=false;if(AEP.pts.size===2){const [a,b]=[...AEP.pts.values()];AEP.d0=Math.hypot(a.x-b.x,a.y-b.y)/AEP.sc;AEP.bouge=true;}
+  $('aeBox').style.cursor='grabbing';});
+$('aeBox').addEventListener('pointermove',e=>{const p=AEP.pts.get(e.pointerId);if(!p)return;const ddx=e.clientX-p.x,ddy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+  if(AEP.pts.size===2){const [a,b]=[...AEP.pts.values()];AEP.sc=Math.max(0.3,Math.min(5,Math.hypot(a.x-b.x,a.y-b.y)/AEP.d0));AEP.dx+=ddx/2;AEP.dy+=ddy/2;aeTransfo();return;}
+  if(Math.hypot(e.clientX-p.x0,e.clientY-p.y0)>6)AEP.bouge=true;if(AEP.bouge){AEP.dx+=ddx;AEP.dy+=ddy;aeTransfo();}});
+async function aeLacher(e){const p=AEP.pts.get(e.pointerId);if(!p)return;AEP.pts.delete(e.pointerId);if(AEP.pts.size)return;$('aeBox').style.cursor='grab';
+  if(AEP.bouge){aeAppliquer();return;}
+  if(e.type==='pointercancel')return;
+  // Toucher sans glisser : la toiture touchée devient le centre et le plan est créé immédiatement
+  const r=$('aeBox').getBoundingClientRect();const fx=(e.clientX-r.left)/r.width-0.5,fy=0.5-(e.clientY-r.top)/r.height;
+  const k=AE.demi*2/111320;AE.lat+=fy*k;AE.lon+=fx*k/Math.cos(AE.lat*Math.PI/180);AEP.occupe=true;aeAfficher();
+  try{await aeValider(true);}finally{AEP.occupe=false;}}
+$('aeBox').addEventListener('pointerup',aeLacher);$('aeBox').addEventListener('pointercancel',aeLacher);
+$('aeBox').addEventListener('wheel',e=>{e.preventDefault();AEP.sc*=e.deltaY<0?1.25:0.8;AEP.sc=Math.max(0.3,Math.min(5,AEP.sc));aeTransfo();clearTimeout(AEP.tw);AEP.tw=setTimeout(aeAppliquer,350);},{passive:false});
 async function aeValider(){toast('Création du plan…');const px=1600;
   const charge=u=>new Promise((ok,ko)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=ko;i.src=u;});
   try{const o=await charge(aeWms('ORTHOIMAGERY.ORTHOPHOTOS','image/jpeg',px));const c=document.createElement('canvas');c.width=c.height=px;const x=c.getContext('2d');x.drawImage(o,0,0,px,px);
@@ -757,8 +779,12 @@ async function aeValider(){toast('Création du plan…');const px=1600;
     mission.plans=mission.plans||[];mission.plans.push({id,blob:id,nom:'Vue aérienne IGN',batiment:bat,toiture:toit,w:px,h:px,echelle:AE.demi*2/px,source:{lon:AE.lon,lat:AE.lat,demi:AE.demi,le:now()}});
     planCourant=id;const pl=mission.plans[mission.plans.length-1];await toucherMission();$('aeBox').classList.add('hidden');$('aeCtl').classList.add('hidden');
     const n=await aeBatiment(pl);renderPlans();
-    toast(n?'Plan créé : toiture détourée automatiquement, métrés récupérés. Complétez les informations demandées.':'Plan créé, échelle réglée. Bâtiment non identifié : dessinez la zone de toiture, puis complétez les métrés.');}
+    toast(n?'Plan créé : toiture détourée automatiquement, métrés récupérés.':'Plan créé, échelle réglée. Bâtiment non identifié : dessinez la zone de toiture.',async()=>{await aeAnnulerPlan(id);});}
   catch(e){toast('Impossible de récupérer la vue IGN. Réessayez avec du réseau.');}}
+/* Annuler la création (mauvaise toiture touchée) : le plan est retiré et la vue aérienne revient */
+async function aeAnnulerPlan(id){const i=(mission.plans||[]).findIndex(x=>x.id===id);if(i<0)return;mission.plans.splice(i,1);
+  (mission.reperes||[]).filter(r=>r.planId===id).forEach(r=>{r.supprime=true;r.supprPlan=id;});
+  planCourant=mission.plans.length?mission.plans[0].id:null;AE.ouvert=true;await toucherMission();renderPlans();aeAfficher();toast('Création annulée : touchez la bonne toiture');}
 /* ---- Bâtiment officiel (BD TOPO IGN) : contour, surface, périmètre, hauteur, étages ---- */
 function dansPoly(pt,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [xi,yi]=poly[i],[xj,yj]=poly[j];if(((yi>pt[1])!==(yj>pt[1]))&&(pt[0]<(xj-xi)*(pt[1]-yi)/(yj-yi)+xi))c=!c;}return c;}
 async function aeBatiment(pl){const s=pl.source,d=0.0006;
@@ -809,11 +835,23 @@ async function enregMetres(discret){const p=mission.plans.find(x=>x.id===planCou
   await toucherMission();if(!discret)toast('Métrés enregistrés');}
 async function renommerPlan(){const p=mission.plans.find(x=>x.id===planCourant);if(!p)return;const b=prompt('Nom du bâtiment',p.batiment);if(b==null)return;const t=prompt('Nom de la toiture',p.toiture);if(t==null)return;
   const anc=p.toiture;p.batiment=b.trim()||p.batiment;p.toiture=t.trim()||p.toiture;if(mission.estim)mission.estim.lignes.forEach(l=>{if(l.toiture===anc)l.toiture=p.toiture;});await toucherMission();renderPlans();toast('Plan renommé');}
+/* Supprimer un plan (vue aérienne IGN ou plan importé) : annulable, et récupérable ensuite dans « Plans supprimés » */
+async function supprimerPlan(){const i=(mission.plans||[]).findIndex(x=>x.id===planCourant);if(i<0)return;const p=mission.plans[i];
+  const rs=(mission.reperes||[]).filter(r=>r.planId===p.id&&!r.supprime);
+  if(!confirm(`Supprimer le plan « ${p.batiment} – ${p.toiture} »${rs.length?' et ses '+rs.length+' repère(s)':''} ?\n\nLes défauts, sondages et photos déjà saisis sont conservés. Vous pourrez restaurer ce plan depuis « Plans supprimés ».`))return;
+  rs.forEach(r=>{r.supprime=true;r.supprPlan=p.id;});mission.plans.splice(i,1);
+  mission.plansSupprimes=mission.plansSupprimes||[];mission.plansSupprimes.push(Object.assign(p,{supprimeLe:now()}));
+  planCourant=mission.plans.length?mission.plans[0].id:null;if(!mission.plans.length)AE.ouvert=true;await toucherMission();renderPlans();
+  toast('Plan supprimé',async()=>{await restaurerPlan(p.id);});}
+async function restaurerPlan(id){const j=(mission.plansSupprimes||[]).findIndex(x=>x.id===id);if(j<0)return;const p=mission.plansSupprimes.splice(j,1)[0];delete p.supprimeLe;
+  mission.plans.push(p);(mission.reperes||[]).filter(r=>r.supprPlan===id).forEach(r=>{r.supprime=false;delete r.supprPlan;});
+  planCourant=id;AE.ouvert=false;await toucherMission();renderPlans();toast('Plan restauré');}
 async function renderPlans(){const ps=mission.plans||[];$('aerienne').classList.toggle('hidden',ps.length>0&&!AE.ouvert);$('btnAutreAe').classList.toggle('hidden',!ps.length||AE.ouvert);
   if(!ps.length&&mission.adresse&&AE.missionId!==mission.id){AE.missionId=mission.id;$('aeQ').value=mission.adresse;vueAerienne();}
   $('plSel').innerHTML=ps.length?'':'<span class="muted">Aucun plan. Importez un PDF, une image ou une vue aérienne.</span>';
   if(!planCourant&&ps.length)planCourant=ps[0].id;
   if(ps.length){const sl=document.createElement('select');sl.innerHTML=ps.map(p=>`<option value="${p.id}"${p.id===planCourant?' selected':''}>${esc(p.batiment+' · '+p.toiture)}</option>`).join('');sl.onchange=()=>{planCourant=sl.value;renderPlans();};$('plSel').appendChild(sl);}
+  if((mission.plansSupprimes||[]).length)$('plSel').insertAdjacentHTML('beforeend',`<details style="margin-top:8px"><summary class="muted">♻️ Plans supprimés (${mission.plansSupprimes.length})</summary>${mission.plansSupprimes.map(p=>`<div class="row" style="align-items:center;margin-top:6px"><span>${esc(p.batiment+' – '+p.toiture)}</span><button class="chip" onclick="restaurerPlan('${p.id}')">♻️ Restaurer</button></div>`).join('')}</details>`);
   const p=ps.find(x=>x.id===planCourant);$('planZone').classList.toggle('hidden',!p);if(!p)return;
   $('plTitre').textContent=p.batiment+' – '+p.toiture;$('planImg').src=await blobURL(p.blob);
   $('planBox').style.width=(zoomPlan*100)+'%';
