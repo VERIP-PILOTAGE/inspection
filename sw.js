@@ -1,5 +1,5 @@
 // VERIP Inspection – service worker : l'application s'ouvre sans réseau.
-const VERSION = 'verip-terrain-v3-12';
+const VERSION = 'verip-terrain-v3-13';
 const FILES = ['./', './index.html', './manifest.webmanifest', './catalogue.js',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 // Bibliothèques gratuites (lecture des PDF, export Excel) gardées dans l'appareil
@@ -7,7 +7,8 @@ const CDN = ['https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/pdf.m
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(async c => {
-    await c.addAll(FILES);
+    // cache:'reload' : toujours la version la plus récente du serveur, jamais une ancienne copie du navigateur
+    await c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})));
     await Promise.all(CDN.map(u => fetch(u, {mode: 'cors'}).then(r => r.ok && c.put(u, r)).catch(() => {})));
   }).then(() => self.skipWaiting()));
 });
