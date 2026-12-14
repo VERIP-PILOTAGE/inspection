@@ -107,6 +107,11 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
     <input type="file" id="fImport" accept=".json,application/json" class="hidden">
     <div id="stockage" class="muted"></div>
   </div>
+  <details class="plus" id="persoBox">
+    <summary>➕ Mes choix ajoutés dans les menus</summary>
+    <p class="muted" style="margin-top:8px">Dans tous les menus déroulants, l'option « ➕ Ajouter un choix… » permet d'ajouter votre propre choix. Il est gardé sur l'appareil. Touchez ✕ pour le retirer.</p>
+    <div id="persoListe"></div>
+  </details>
   <details class="plus" id="liaisonBox">
     <summary>⚙️ Liaison PILOTAGE</summary>
     <label style="margin-top:0">Code d'accès (à saisir une seule fois)</label><input id="codeAcces" autocomplete="off" autocapitalize="characters" placeholder="Code à 8 caractères">
@@ -114,7 +119,7 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
     <p class="muted" id="liaisonInfo"></p>
   </details>
 
-  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.8</footer>
+  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.9</footer>
 </section>
 
 <!-- ============ NOUVELLE ============ -->
@@ -162,10 +167,10 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
     <h2>Signaler un défaut</h2>
     <label>1. Élément</label><div class="chips" id="dElem"></div>
     <label>2. Désordre</label><div class="chips" id="dDes"><span class="muted">Choisissez d'abord l'élément.</span></div>
-    <label>3. Localisation</label><select id="dLocSel" onchange="choixLoc('d')"></select><input id="dLoc" style="margin-top:8px" placeholder="Précision : ex. acrotère nord">
+    <label>3. Localisation</label><select id="dLocSel" data-liste="loc" onchange="choixLoc('d')"></select><input id="dLoc" style="margin-top:8px" placeholder="Précision : ex. acrotère nord">
     <div class="row">
       <div><label>Quantité</label><input id="dQte" inputmode="decimal" placeholder="ex. 2"></div>
-      <div><label>Unité</label><select id="dUnite"><option>m</option><option>m²</option><option>u</option><option>ml</option></select></div>
+      <div><label>Unité</label><select id="dUnite" data-liste="unites"><option>m</option><option>m²</option><option>u</option><option>ml</option></select></div>
     </div>
     <label>Gravité</label><div class="chips" id="dGrav"></div>
     <label>4. Photos</label>
@@ -182,7 +187,7 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
 <section id="s-sondage" class="hidden">
   <div class="card">
     <h2>Réaliser un sondage</h2>
-    <label>Localisation</label><select id="sLocSel" onchange="choixLoc('s')"></select><input id="sLoc" style="margin-top:8px" placeholder="Précision : ex. angle sud-est">
+    <label>Localisation</label><select id="sLocSel" data-liste="loc" onchange="choixLoc('s')"></select><input id="sLoc" style="margin-top:8px" placeholder="Précision : ex. angle sud-est">
     <label>Composition relevée (de haut en bas)</label>
     <textarea id="sComp" placeholder="ex. gravillons 5 cm / bicouche élastomère / isolant PSE 60 mm / pare-vapeur / dalle béton"></textarea>
     <label>Humidité de l'isolant</label><div class="chips" id="sHum"></div>
@@ -381,8 +386,39 @@ const now=()=>new Date().toISOString();
 const hhmm=d=>new Date(d).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const BOUTONS=new Set(['annOutils']);
-function chips(el,list,multi,onchange){const c=$(el);c.innerHTML='';c.dataset.val='';
-  if(!BOUTONS.has(el)&&!multi){const sl=document.createElement('select');sl.innerHTML='<option value="">— Choisir —</option>'+list.map(v=>`<option>${esc(v)}</option>`).join('');
+/* ---- Choix ajoutés par l'utilisateur dans les menus déroulants (gardés sur l'appareil, utilisables hors connexion) ---- */
+let PERSO={};
+const LISTE={nType:'types',iType:'types',nRev:'revs',iRev:'revs',nProt:'prots',iProt:'prots',dElem:'elements',dGrav:'gravites',sHum:'humidites',eTva:'tva',eScen:'__scen'};
+const FIXES=new Set(['eType','eMasq']); // menus de fonctionnement (type de rapport, affichage des montants) : pas d'ajout
+const AJOUT='__ajout';
+function LP(key,base){return [...new Set([...(base||[]),...((PERSO[key])||[])])];}
+const optAjout=key=>key&&!FIXES.has(key)?`<option value="${AJOUT}">${key==='__scen'?'➕ Nouveau scénario…':'➕ Ajouter un choix…'}</option>`:'';
+async function chargerPerso(){const r=await get('meta','listes');PERSO=(r&&r.data)||{};}
+async function sauverPerso(){await put('meta',{k:'listes',data:PERSO});renderPerso();}
+/* Un seul mécanisme pour tous les menus : l'option « ➕ Ajouter un choix… » demande le texte, l'enregistre et le sélectionne */
+document.addEventListener('focusin',ev=>{const t=ev.target;if(t.tagName==='SELECT')t.dataset.prev=t.value===AJOUT?'':t.value;});
+document.addEventListener('change',ev=>{const sl=ev.target;if(sl.tagName!=='SELECT'||sl.value!==AJOUT)return;
+  const key=sl.dataset.liste;
+  if(key==='__scen'){ev.stopImmediatePropagation();sl.value=sl.dataset.prev||'';ajoutScenario();return;}
+  const txt=(prompt(key==='tva'?'Nouveau taux de TVA (ex. 5,5)':key==='annees'?'Année (ex. 2034)':'Nouveau choix à ajouter dans ce menu')||'').trim();
+  let v=txt;if(key==='tva'&&txt){const n=parseFloat(txt.replace(',','.').replace(/[^\d.]/g,''));v=isNaN(n)?'':'TVA '+String(n).replace('.',',')+' %';}
+  if(key==='annees'&&!/^\d{4}$/.test(txt))v='';
+  if(!v){ev.stopImmediatePropagation();sl.value=sl.dataset.prev||'';if(txt)toast('Choix non valide');return;}
+  PERSO[key]=PERSO[key]||[];if(!PERSO[key].includes(v)&&![...sl.options].some(o=>o.value===v||o.text===v)){PERSO[key].push(v);sauverPerso();}
+  if(![...sl.options].some(o=>o.value===v)){const o=document.createElement('option');o.textContent=v;o.value=v;sl.insertBefore(o,sl.querySelector(`option[value="${AJOUT}"]`));}
+  sl.value=v;sl.dataset.prev=v;toast('« '+v+' » ajouté : il restera disponible dans ce menu');},true);
+/* Pour les menus construits en HTML : ajoute les choix enregistrés et l'option d'ajout */
+function rendreAjoutables(root){(root||document).querySelectorAll('select[data-liste]').forEach(sl=>{const key=sl.dataset.liste;
+  (PERSO[key]||[]).forEach(v=>{if(![...sl.options].some(o=>o.value===v)){const o=document.createElement('option');o.textContent=v;o.value=v;sl.appendChild(o);}});
+  if(sl.dataset.v&&![...sl.options].some(o=>o.value===sl.dataset.v)){const o=document.createElement('option');o.textContent=sl.dataset.v;sl.appendChild(o);}
+  if(sl.dataset.v)sl.value=sl.dataset.v;
+  if(!sl.querySelector(`option[value="${AJOUT}"]`))sl.insertAdjacentHTML('beforeend',optAjout(key));});}
+async function retirerPerso(key,v){PERSO[key]=(PERSO[key]||[]).filter(x=>x!==v);if(!PERSO[key].length)delete PERSO[key];await sauverPerso();toast('« '+v+' » retiré du menu');}
+const NOMS_LISTES={types:'Types de toiture',revs:'Revêtements',prots:'Protections',elements:'Éléments (défauts)',gravites:'Gravités',humidites:'Humidité (sondage)',tva:'Taux de TVA',loc:'Localisations',unites:'Unités',acces:'Accès à la toiture',natures:'Nature des travaux',etendues:'Étendue des travaux',annees:'Années'};
+function renderPerso(){const k=Object.keys(PERSO).filter(x=>(PERSO[x]||[]).length);
+  $('persoListe').innerHTML=k.length?k.map(x=>`<p style="margin:8px 0 4px"><b>${esc(NOMS_LISTES[x]||(x.startsWith('des:')?'Désordres – '+x.slice(4):x))}</b></p>`+PERSO[x].map(v=>`<span class="chip">${esc(v)} <a href="#" onclick="retirerPerso(${esc(JSON.stringify(x))},${esc(JSON.stringify(v))});return false" style="color:#EE0000;text-decoration:none">✕</a></span>`).join(' ')).join(''):'<p class="muted">Aucun choix ajouté pour l\'instant. Dans n\'importe quel menu déroulant, choisissez « ➕ Ajouter un choix… ».</p>';}
+function chips(el,list,multi,onchange,cle){const c=$(el);c.innerHTML='';c.dataset.val='';const key=cle||LISTE[el]||(FIXES.has(el)?null:el);if(key&&key!=='__scen')list=LP(key,list);
+  if(!BOUTONS.has(el)&&!multi){const sl=document.createElement('select');if(key)sl.dataset.liste=key;sl.innerHTML='<option value="">— Choisir —</option>'+list.map(v=>`<option>${esc(v)}</option>`).join('')+optAjout(FIXES.has(el)?null:key);
     sl.onchange=()=>{c.dataset.val=sl.value;onchange&&onchange(sl.value);};c.appendChild(sl);return;}
   list.forEach(v=>{const b=document.createElement('button');b.className='chip';b.textContent=v;b.type='button';
     b.onclick=()=>{if(!multi)[...c.children].forEach(x=>x.classList.remove('sel'));b.classList.toggle('sel');
@@ -484,7 +520,7 @@ async function go(s,enArriere){if(!enArriere&&ecran&&ecran!==s&&ecran!=='nouvell
   [...nav.children].forEach(b=>b.classList.toggle('act',b.dataset.e===s||(b.dataset.e==='inspection'&&['defaut','sondage','obs'].includes(s))));
   if(s==='rapport')await renderRapport();if(s==='infos')renderInfos();
   if(s==='missions'){$('titre').textContent='VERIP Inspection';await renderMissions();renderLiaison();}
-  if(s==='nouvelle'){remplirDonneurs();['nSite','nAdr','nClient'].forEach(i=>$(i).value='');majRef(true);}
+  if(s==='nouvelle'){chips('nType',TYPES,false);chips('nRev',REVS,false);chips('nProt',PROTS,false);remplirDonneurs();['nSite','nAdr','nClient'].forEach(i=>$(i).value='');majRef(true);}
   if(s==='inspection')await renderInspection();
   if(s==='plans')await renderPlans();
   if(s==='photos')await renderPhotos();
@@ -619,7 +655,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&brouillon)
 function nouveauBrouillon(pref,type){brouillon={pref,type,photos:[]};cibleP=pref;if(pref==='d'||pref==='s')remplirLoc(pref);}
 function remplirLoc(p){const opts=[];(mission.plans||[]).forEach(pl=>{opts.push(pl.toiture);(mission.reperes||[]).filter(r=>r.planId===pl.id&&r.type==='Z'&&!r.supprime).forEach(z=>opts.push(pl.toiture+' – '+z.id+(z.label?' '+z.label:'')));});
   ['Acrotère nord','Acrotère sud','Acrotère est','Acrotère ouest','Partie courante','Angle','Évacuation','Émergence','Joint de dilatation','Seuil / porte-fenêtre'].forEach(x=>opts.push(x));
-  $(p+'LocSel').innerHTML='<option value="">— Choisir la localisation —</option>'+opts.map(o=>`<option>${esc(o)}</option>`).join('');}
+  $(p+'LocSel').innerHTML='<option value="">— Choisir la localisation —</option>'+opts.map(o=>`<option>${esc(o)}</option>`).join('');rendreAjoutables($(p+'LocSel').parentNode);}
 function choixLoc(p){const v=$(p+'LocSel').value;if(!v)return;const i=$(p+'Loc');i.value=i.value?(i.value.includes(v)?i.value:v+', '+i.value):v;i.dispatchEvent(new Event('change'));if(brouillon)sauverBrouillon();}
 
 /* ---- Défaut ---- */
@@ -628,7 +664,7 @@ function texteDefaut(){const e=$('dElem').dataset.val,d=$('dDes').dataset.val,l=
   $('dObs').value=`${d} constaté(e) sur l'élément « ${e} »${l?' ('+l+')':''}${quant}.`;
   $('dPreco').value=PRECO[d]||'Une vérification et une intervention corrective sont préconisées.';}
 function ouvrirDefaut(){nouveauBrouillon('d','defaut');
-  chips('dElem',elementsPour(mission),false,v=>{chips('dDes',BIB[v]||[],false,()=>{texteDefaut();sauverBrouillon();});sauverBrouillon();});
+  chips('dElem',elementsPour(mission),false,v=>{chips('dDes',BIB[v]||[],false,()=>{texteDefaut();sauverBrouillon();},'des:'+v);sauverBrouillon();});
   $('dDes').innerHTML='<span class="muted">Choisissez d\'abord l\'élément.</span>';chips('dGrav',GRAV,false,sauverBrouillon);
   ['dLoc','dQte','dObs','dPreco'].forEach(i=>$(i).value='');$('dThumbs').innerHTML='';go('defaut');}
 $('dLoc').addEventListener('change',texteDefaut);$('dQte').addEventListener('change',texteDefaut);$('dUnite').addEventListener('change',texteDefaut);
@@ -752,7 +788,7 @@ function renderMetres(p){const m=p.metres||{};const S=surfaceToiture(p.toiture),
     (g.hauteur>8?'<p class="muted">Hauteur supérieure à 8 m : prévoir l\'accès et la sécurité collective dans l\'estimation.</p>':'');
   const def={nbEP:nbEPplan||''};
   $('metresQ').innerHTML='<p><b>À compléter</b> (non disponible dans les données officielles) :</p>'+(S==null?`<label>Surface de toiture (m²)</label><input data-m="surfaceSaisie" inputmode="decimal" value="${m.surfaceSaisie??''}">`+`<label>Périmètre (ml)</label><input data-m="perimetreSaisi" inputmode="decimal" value="${m.perimetreSaisi??''}">`:'')+
-    QUESTIONS.map(([k,l,t,o])=>`<label>${l}</label>`+(t==='select'?`<select data-m="${k}"><option value="">— Choisir —</option>${o.map(x=>`<option${m[k]===x?' selected':''}>${x}</option>`).join('')}</select>`:`<input data-m="${k}" inputmode="decimal" value="${m[k]??def[k]??''}">`)).join('');}
+    QUESTIONS.map(([k,l,t,o])=>`<label>${l}</label>`+(t==='select'?`<select data-m="${k}" data-liste="${k}" data-v="${esc(m[k]||'')}"><option value="">— Choisir —</option>${o.map(x=>`<option${m[k]===x?' selected':''}>${x}</option>`).join('')}</select>`:`<input data-m="${k}" inputmode="decimal" value="${m[k]??def[k]??''}">`)).join('');rendreAjoutables($('metresQ'));}
 async function enregMetres(){const p=mission.plans.find(x=>x.id===planCourant);if(!p)return;p.metres=p.metres||{};
   document.querySelectorAll('#metresQ [data-m]').forEach(i=>{const v=i.value.trim();p.metres[i.dataset.m]=i.tagName==='SELECT'?v:(v===''?null:Number(v.replace(',','.')));});
   await toucherMission();toast('Métrés enregistrés');}
@@ -935,8 +971,8 @@ async function renderEstim(){if(!prixLib)await chargerPrix();const e=E();
   chips('eType',Object.values(TYPES_RAP).map(x=>x[0]),false,async v=>{e.type=Object.keys(TYPES_RAP).find(k=>TYPES_RAP[k][0]===v);await majEstim(false);});
   selVal('eType',TYPES_RAP[e.type][0]);$('eTypeAide').textContent=TYPES_RAP[e.type][1];
   const tech=e.type==='technique';document.body.classList.toggle('sans-argent',tech);
-  chips('eTva',['TVA 10 % (syndic, particulier)','TVA 20 % (marché privé ou public)'],false,async v=>{e.tva=v.includes('10')?10:20;await majEstim();});
-  selVal('eTva',e.tva===10?'TVA 10 % (syndic, particulier)':'TVA 20 % (marché privé ou public)');
+  chips('eTva',['TVA 10 % (syndic, particulier)','TVA 20 % (marché privé ou public)'],false,async v=>{const n=parseFloat((v.match(/\d+(?:,\d+)?/)||['20'])[0].replace(',','.'));e.tva=n;await majEstim();});
+  selVal('eTva',e.tva===10?'TVA 10 % (syndic, particulier)':e.tva===20?'TVA 20 % (marché privé ou public)':'TVA '+String(e.tva).replace('.',',')+' %');
   const nomSc=x=>x.id+' – '+(x.nom.replace(/^Scénario [A-Z] ?–? ?/,'')||'Scénario '+x.id);
   chips('eScen',e.scenarios.map(nomSc),false,v=>{e.scen=v.split(' – ')[0];renderEstim();});selVal('eScen',nomSc(e.scenarios.find(x=>x.id===e.scen)));
   chips('eMasq',['Afficher les montants au client','Masquer toute information financière'],false,async v=>{e.masquer=v.startsWith('Masquer');await majEstim(false);});
@@ -947,16 +983,16 @@ async function renderEstim(){if(!prixLib)await chargerPrix();const e=E();
    $('eTypeAide').insertAdjacentHTML('afterend','');const id='eManq';let el=$(id);if(!el){el=document.createElement('div');el.id=id;$('eLignes').before(el);}
    el.innerHTML=manq.length?`<div class="warn"><b>Informations à compléter pour chiffrer :</b> ${manq.map(esc).join(' · ')}<br><button class="chip" style="margin-top:6px" onclick="go('plans')">📐 Compléter les métrés</button></div>`:'';}
   $('eLignes').innerHTML=L.length?L.slice().sort((a,b)=>CATS.findIndex(c=>c[0]===a.cat)-CATS.findIndex(c=>c[0]===b.cat)).map(l=>`<div class="ligne cat-${l.cat}" data-id="${l.id}"><div class="des"><b>${esc(l.code||'Libre')}</b>${l.repere?' · repère <b>'+l.repere+'</b>':''} – ${esc(l.designation)}</div>
-    <div class="row"><div><label>Quantité</label><input data-k="qte" inputmode="decimal" value="${l.qte??''}"></div><div><label>Unité</label><select data-k="unite">${UNITES.map(u=>`<option${u===l.unite?' selected':''}>${u}</option>`).join('')}</select></div>
+    <div class="row"><div><label>Quantité</label><input data-k="qte" inputmode="decimal" value="${l.qte??''}"></div><div><label>Unité</label><select data-k="unite" data-liste="unites" data-v="${esc(l.unite||'')}">${LP('unites',UNITES).map(u=>`<option${u===l.unite?' selected':''}>${u}</option>`).join('')}</select></div>
     <div class="argent"><label>PU HT ${l.pu!==l.puLib&&l.puLib!=null?'<span class="alerte">(chantier)</span>':''}</label><input data-k="pu" inputmode="decimal" value="${l.pu??''}" ${l.pu==null?'style="border-color:#EE0000"':''}></div></div>
     <div class="row"><div><label>Toiture</label><select data-k="toiture">${T.map(t=>`<option${t===l.toiture?' selected':''}>${esc(t)}</option>`).join('')}</select></div>
-    <div><label>Année</label><select data-k="annee">${[0,1,2,3,4,5].map(i=>`<option${(an+i)==l.annee?' selected':''}>${an+i}</option>`).join('')}</select></div>
+    <div><label>Année</label><select data-k="annee" data-liste="annees" data-v="${l.annee||''}">${LP('annees',[0,1,2,3,4,5].map(i=>String(an+i))).map(y=>`<option${y==l.annee?' selected':''}>${y}</option>`).join('')}</select></div>
     <div class="argent"><label>Montant HT</label><div style="padding:8px 0;font-weight:700">${l.pu==null?'<span class="alerte">Prix à renseigner</span>':eur(total(l))}</div></div></div>
     <div class="row"><div><label>Catégorie</label><select data-k="cat">${CATS.map(c=>`<option value="${c[0]}"${c[0]===l.cat?' selected':''}>${c[1]}</option>`).join('')}</select></div>
-    <div><label>Nature</label><select data-k="nature">${NATURES.map(n=>`<option${n===l.nature?' selected':''}>${n}</option>`).join('')}</select></div>
-    <div><label>Étendue</label><select data-k="etendue">${['Partielle','Complète'].map(n=>`<option${n===l.etendue?' selected':''}>${n}</option>`).join('')}</select></div></div>
+    <div><label>Nature</label><select data-k="nature" data-liste="natures" data-v="${esc(l.nature||'')}">${LP('natures',NATURES).map(n=>`<option${n===l.nature?' selected':''}>${n}</option>`).join('')}</select></div>
+    <div><label>Étendue</label><select data-k="etendue" data-liste="etendues" data-v="${esc(l.etendue||'')}">${LP('etendues',['Partielle','Complète']).map(n=>`<option${n===l.etendue?' selected':''}>${n}</option>`).join('')}</select></div></div>
     <label>Raison technique (figurera dans le rapport)</label><textarea data-k="raison" style="min-height:70px;font-size:15px">${esc(l.raison||'')}</textarea>
-    <button class="chip" onclick="supprLigne('${l.id}')">🗑 Retirer</button></div>`).join(''):'<p class="muted">Aucune préconisation. Touchez « Proposer les préconisations depuis les désordres » : l\'application les prépare pour vous.</p>';
+    <button class="chip" onclick="supprLigne('${l.id}')">🗑 Retirer</button></div>`).join(''):'<p class="muted">Aucune préconisation. Touchez « Proposer les préconisations depuis les désordres » : l\'application les prépare pour vous.</p>';rendreAjoutables($('eLignes'));
   // synthèse
   if(tech){const parT2={};L.forEach(l=>{(parT2[l.toiture]=parT2[l.toiture]||[]).push(l);});
     $('eSynthT').textContent='Synthèse des interventions par toiture';
@@ -1200,7 +1236,7 @@ async function terminer(){const its=(await itemsOf(mission.id)).filter(i=>!i.sup
   mission.statut='Terminée sur chantier';await toucherMission();toast('Inspection terminée. Exportez-la pour le bureau.');go('missions');}
 
 /* ================= Démarrage : reprise exacte de l'écran ================= */
-(async()=>{db=await openDB();majReseau();majStockage();
+(async()=>{db=await openDB();majReseau();majStockage();await chargerPerso();renderPerso();
   chips('nType',TYPES,false);chips('nRev',REVS,false);chips('nProt',PROTS,false);await chargerRef();
   $('nClientSel').onchange=remplirSites;$('nSiteSel').onchange=choisirSite;setTimeout(()=>majRef(true),1500);
   const ls=localStorage.getItem('verip-last-save');if(ls)$('saved').textContent='💾 Enregistré automatiquement à '+hhmm(ls);
