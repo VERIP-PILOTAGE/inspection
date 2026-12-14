@@ -119,7 +119,7 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
     <p class="muted" id="liaisonInfo"></p>
   </details>
 
-  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.13</footer>
+  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.14</footer>
 </section>
 
 <!-- ============ NOUVELLE ============ -->
@@ -574,11 +574,19 @@ async function creerMission(){const cid=$('nClientSel').value;if(!cid){toast('Ch
   mission={id,site,adresse:$('nAdr').value.trim(),client:$('nClient').value.trim(),clientId:cid==='__autre'?'':cid,typeClient:(REF.donneurs.find(d=>d.id===cid)||{}).type||'',type:$('nType').dataset.val,revetement:$('nRev').dataset.val||'',protection:$('nProt').dataset.val,
     statut:'En cours',creeLe:now(),majLe:now(),sync:'local',plans:[]};
   await put('missions',mission);marqueSauve();['nSite','nAdr','nClient'].forEach(i=>$(i).value='');go('inspection');}
-async function renderMissions(){const ms=(await all('missions')).filter(m=>!m.supprime).sort((a,b)=>b.majLe.localeCompare(a.majLe));
+async function renderMissions(){const tout=await all('missions');const ms=tout.filter(m=>!m.supprime).sort((a,b)=>b.majLe.localeCompare(a.majLe));const sup=tout.filter(m=>m.supprime).sort((a,b)=>(b.supprimeLe||'').localeCompare(a.supprimeLe||''));
   const enCours=ms.find(m=>m.statut==='En cours');
   $('resume').innerHTML=enCours?`<button class="big vert" onclick="ouvrirMission('${enCours.id}')"><span class="ic">↩️</span><span>REPRENDRE OÙ J'EN ÉTAIS<br><span style="font-size:15px;font-weight:400">${esc(enCours.site)} – ${enCours.id}</span></span></button>`:'';
-  if(!ms.length){$('listeMissions').innerHTML='Aucune inspection.';return;}
-  $('listeMissions').innerHTML=ms.map(m=>`<div class="item" onclick="ouvrirMission('${m.id}')"><div class="t"><b>${esc(m.site)}</b><br>${m.id} · ${esc(m.statut)}<br><span class="dot d-gris"></span><span class="muted">Sur l'appareil · modifié le ${new Date(m.majLe).toLocaleString('fr-FR')}</span></div></div>`).join('');}
+  const corb=sup.length?`<details style="margin-top:10px"><summary class="muted">♻️ Inspections supprimées (${sup.length})</summary>${sup.map(m=>`<div class="row" style="align-items:center;margin-top:6px"><span>${esc(m.site||'Sans nom')} – ${m.id}</span><button class="chip" onclick="restaurerMission('${m.id}')">♻️ Restaurer</button></div>`).join('')}</details>`:'';
+  if(!ms.length){$('listeMissions').innerHTML='Aucune inspection.'+corb;return;}
+  $('listeMissions').innerHTML=ms.map(m=>`<div class="item" onclick="ouvrirMission('${m.id}')"><div class="t"><b>${esc(m.site||'Sans nom')}</b><br>${m.id} · ${esc(m.statut)}<br><span class="dot d-gris"></span><span class="muted">Sur l'appareil · modifié le ${new Date(m.majLe).toLocaleString('fr-FR')}</span></div><button class="chip" style="flex:0 0 auto;color:#EE0000" onclick="event.stopPropagation();supprimerMission('${m.id}')">🗑 Supprimer</button></div>`).join('')+corb;}
+/* Supprimer une inspection : retirée de la liste, annulable tout de suite, et restaurable ensuite depuis « Inspections supprimées » */
+async function supprimerMission(id){const m=await get('missions',id);if(!m)return;
+  if(!confirm(`Supprimer l'inspection « ${m.site||'Sans nom'} » (${m.id}) ?\n\n`+(m.statut==='En cours'?'Elle n\'est pas terminée. ':'Attention : cette inspection est terminée. ')+'Vous pourrez la restaurer depuis « ♻️ Inspections supprimées » en bas de la liste.'))return;
+  m.supprime=true;m.supprimeLe=now();await put('missions',m);
+  if(localStorage.getItem('verip-mission')===id){localStorage.removeItem('verip-mission');localStorage.removeItem('verip-brouillon');}
+  if(mission&&mission.id===id)mission=null;await renderMissions();toast('Inspection supprimée',async()=>{await restaurerMission(id);});}
+async function restaurerMission(id){const m=await get('missions',id);if(!m)return;delete m.supprime;delete m.supprimeLe;await put('missions',m);await renderMissions();toast('Inspection restaurée');}
 async function ouvrirMission(id){mission=await get('missions',id);go('inspection');}
 async function toucherMission(){mission.majLe=now();await put('missions',mission);marqueSauve();}
 
