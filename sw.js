@@ -1,5 +1,5 @@
 // VERIP Inspection – service worker : l'application s'ouvre sans réseau.
-const VERSION = 'verip-terrain-v3-14';
+const VERSION = 'verip-terrain-v3-16';
 const FILES = ['./', './index.html', './manifest.webmanifest', './catalogue.js',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 // Bibliothèques gratuites (lecture des PDF, export Excel) gardées dans l'appareil

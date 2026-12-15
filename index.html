@@ -43,7 +43,8 @@ textarea{min-height:110px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
 .d-gris{background:#9aa3b2}.d-orange{background:var(--orange)}.d-vert{background:var(--vert)}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.thumbs img{width:86px;height:86px;object-fit:cover;border-radius:8px}
+/* Encarts photos : format hauteur 2 / longueur 3 (paysage 3:2) */
+.thumbs img{width:132px;height:88px;aspect-ratio:3/2;object-fit:cover;border-radius:8px;background:var(--gris)}
 .muted{color:#5b6475;font-size:14px}
 .row{display:flex;gap:10px}.row>*{flex:1}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translateX(-50%);background:#1d2433;color:#fff;padding:12px 16px;border-radius:12px;font-size:16px;display:none;align-items:center;gap:14px;z-index:20;max-width:92vw}
@@ -119,7 +120,7 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
     <p class="muted" id="liaisonInfo"></p>
   </details>
 
-  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.14</footer>
+  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.16</footer>
 </section>
 
 <!-- ============ NOUVELLE ============ -->
@@ -337,7 +338,8 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
 <section id="s-annot" class="hidden">
   <div class="card">
     <h2 id="annTitre">Annoter</h2>
-    <div class="chips" id="annOutils"></div>
+    <label style="margin-top:0">Outil</label><div class="chips" id="annOutils"></div>
+    <button class="chip" type="button" onclick="formes.pop();redessiner();">↩️ Annuler le dernier tracé</button>
     <p class="muted">L'original est conservé intact. Les annotations s'enregistrent sur une copie.</p>
     <canvas id="annCanvas"></canvas>
     <label>Légende technique</label><textarea id="annLegende"></textarea>
@@ -387,14 +389,14 @@ const uid=p=>p+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(
 const now=()=>new Date().toISOString();
 const hhmm=d=>new Date(d).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const BOUTONS=new Set(['annOutils']);
+const BOUTONS=new Set();let tampon='';
 /* ---- Choix ajoutés par l'utilisateur dans les menus déroulants (gardés sur l'appareil, utilisables hors connexion) ---- */
 let PERSO={};
 const LISTE={nType:'types',iType:'types',nRev:'revs',iRev:'revs',nProt:'prots',iProt:'prots',dElem:'elements',dGrav:'gravites',sHum:'humidites',eTva:'tva',eScen:'__scen'};
 const FIXES=new Set(['eType','eMasq']); // menus de fonctionnement (type de rapport, affichage des montants) : pas d'ajout
 const AJOUT='__ajout';
 function LP(key,base){return [...new Set([...(base||[]),...((PERSO[key])||[])])];}
-const optAjout=key=>key&&!FIXES.has(key)?`<option value="${AJOUT}">${key==='__scen'?'➕ Nouveau scénario…':'➕ Ajouter un choix…'}</option>`:'';
+const optAjout=key=>key&&!FIXES.has(key)?`<option value="${AJOUT}">${key==='__scen'?'➕ Nouveau scénario…':key==='__plan'?'➕ Ajouter une toiture (vue aérienne IGN)…':'➕ Ajouter un choix…'}</option>`:'';
 async function chargerPerso(){const r=await get('meta','listes');PERSO=(r&&r.data)||{};}
 async function sauverPerso(){await put('meta',{k:'listes',data:PERSO});renderPerso();}
 /* Un seul mécanisme pour tous les menus : l'option « ➕ Ajouter un choix… » demande le texte, l'enregistre et le sélectionne */
@@ -402,6 +404,7 @@ document.addEventListener('focusin',ev=>{const t=ev.target;if(t.tagName==='SELEC
 document.addEventListener('change',ev=>{const sl=ev.target;if(sl.tagName!=='SELECT'||sl.value!==AJOUT)return;
   const key=sl.dataset.liste;
   if(key==='__scen'){ev.stopImmediatePropagation();sl.value=sl.dataset.prev||'';ajoutScenario();return;}
+  if(key==='__plan'){ev.stopImmediatePropagation();sl.value=sl.dataset.prev||'';AE.ouvert=true;renderPlans();vueAerienne(true);$('aerienne').scrollIntoView({behavior:'smooth'});return;}
   const txt=(prompt(key==='tva'?'Nouveau taux de TVA (ex. 5,5)':key==='annees'?'Année (ex. 2034)':'Nouveau choix à ajouter dans ce menu')||'').trim();
   let v=txt;if(key==='tva'&&txt){const n=parseFloat(txt.replace(',','.').replace(/[^\d.]/g,''));v=isNaN(n)?'':'TVA '+String(n).replace('.',',')+' %';}
   if(key==='annees'&&!/^\d{4}$/.test(txt))v='';
@@ -416,7 +419,7 @@ function rendreAjoutables(root){(root||document).querySelectorAll('select[data-l
   if(sl.dataset.v)sl.value=sl.dataset.v;
   if(!sl.querySelector(`option[value="${AJOUT}"]`))sl.insertAdjacentHTML('beforeend',optAjout(key));});}
 async function retirerPerso(key,v){PERSO[key]=(PERSO[key]||[]).filter(x=>x!==v);if(!PERSO[key].length)delete PERSO[key];await sauverPerso();toast('« '+v+' » retiré du menu');}
-const NOMS_LISTES={types:'Types de toiture',revs:'Revêtements',prots:'Protections',elements:'Éléments (défauts)',gravites:'Gravités',humidites:'Humidité (sondage)',tva:'Taux de TVA',loc:'Localisations',metres:'Métrés ajoutés',unites:'Unités',acces:'Accès à la toiture',natures:'Nature des travaux',etendues:'Étendue des travaux',annees:'Années'};
+const NOMS_LISTES={types:'Types de toiture',revs:'Revêtements',prots:'Protections',elements:'Éléments (défauts)',gravites:'Gravités',humidites:'Humidité (sondage)',tva:'Taux de TVA',loc:'Localisations',metres:'Métrés ajoutés',reperes:'Repères du plan',annotations:'Textes d\'annotation photo',unites:'Unités',acces:'Accès à la toiture',natures:'Nature des travaux',etendues:'Étendue des travaux',annees:'Années'};
 function renderPerso(){const k=Object.keys(PERSO).filter(x=>(PERSO[x]||[]).length);
   $('persoListe').innerHTML=k.length?k.map(x=>`<p style="margin:8px 0 4px"><b>${esc(NOMS_LISTES[x]||(x.startsWith('des:')?'Désordres – '+x.slice(4):x))}</b></p>`+PERSO[x].map(v=>`<span class="chip">${esc(v)} <a href="#" onclick="retirerPerso(${esc(JSON.stringify(x))},${esc(JSON.stringify(v))});return false" style="color:#EE0000;text-decoration:none">✕</a></span>`).join(' ')).join(''):'<p class="muted">Aucun choix ajouté pour l\'instant. Dans n\'importe quel menu déroulant, choisissez « ➕ Ajouter un choix… ».</p>';}
 function chips(el,list,multi,onchange,cle){const c=$(el);c.innerHTML='';c.dataset.val='';const key=cle||LISTE[el]||(FIXES.has(el)?null:el);if(key&&key!=='__scen')list=LP(key,list);
@@ -721,6 +724,7 @@ async function supprimer(id){if(!confirm('Supprimer cette saisie ? Elle restera 
 /* ================= Plans interactifs, calques et repères ================= */
 const CAL={D:{n:'Anomalies et désordres',c:'#EE0000',e:'🔴'},S:{n:'Sondages destructifs',c:'#E07A1F',e:'🟠'},EP:{n:'Évacuations EP',c:'#2871BA',e:'🔵'},
  EQ:{n:'Équipements techniques',c:'#555555',e:'⚙️'},ZH:{n:'Zones humides',c:'#8E44AD',e:'🟣',zone:1},TR:{n:'Travaux préconisés',c:'#4F9A00',e:'🟢',zone:1},Z:{n:'Zones de toiture',c:'#1A3A6B',e:'⬜',zone:1}};
+let repPerso='';/* repère ajouté par l'utilisateur : point sur le calque « Équipements techniques » avec son propre nom */
 let planCourant=null,modePlan='',zoomPlan=1,ptsZone=[],repereCourant=null,remplacer=false,calVis=new Set(Object.keys(CAL));
 function importPlan(r){remplacer=r;$('fPlan').value='';$('fPlan').click();}
 async function pdfEnImage(file){const pdfjs=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/pdf.worker.min.mjs';
@@ -858,15 +862,16 @@ async function renderPlans(){const ps=mission.plans||[];$('aerienne').classList.
   if(!ps.length&&mission.adresse&&AE.missionId!==mission.id){AE.missionId=mission.id;$('aeQ').value=mission.adresse;vueAerienne();}
   $('plSel').innerHTML=ps.length?'':'<span class="muted">Aucun plan. Importez un PDF, une image ou une vue aérienne.</span>';
   if(!planCourant&&ps.length)planCourant=ps[0].id;
-  if(ps.length){const sl=document.createElement('select');sl.innerHTML=ps.map(p=>`<option value="${p.id}"${p.id===planCourant?' selected':''}>${esc(p.batiment+' · '+p.toiture)}</option>`).join('');sl.onchange=()=>{planCourant=sl.value;renderPlans();};$('plSel').appendChild(sl);}
+  if(ps.length){const sl=document.createElement('select');sl.innerHTML=ps.map(p=>`<option value="${p.id}"${p.id===planCourant?' selected':''}>${esc(p.batiment+' · '+p.toiture)}</option>`).join('')+optAjout('__plan');sl.dataset.liste='__plan';sl.onchange=()=>{planCourant=sl.value;renderPlans();};$('plSel').appendChild(sl);}
   if((mission.plansSupprimes||[]).length)$('plSel').insertAdjacentHTML('beforeend',`<details style="margin-top:8px"><summary class="muted">♻️ Plans supprimés (${mission.plansSupprimes.length})</summary>${mission.plansSupprimes.map(p=>`<div class="row" style="align-items:center;margin-top:6px"><span>${esc(p.batiment+' – '+p.toiture)}</span><button class="chip" onclick="restaurerPlan('${p.id}')">♻️ Restaurer</button></div>`).join('')}</details>`);
   const p=ps.find(x=>x.id===planCourant);$('planZone').classList.toggle('hidden',!p);if(!p)return;
   $('plTitre').textContent=p.batiment+' – '+p.toiture;$('planImg').src=await blobURL(p.blob);
   $('planBox').style.width=(zoomPlan*100)+'%';
   const cal=$('calques');cal.innerHTML='';Object.entries(CAL).forEach(([k,v])=>{const b=document.createElement('button');b.className='chip'+(calVis.has(k)?' sel':'');b.textContent=v.e+' '+v.n;
     b.onclick=()=>{calVis.has(k)?calVis.delete(k):calVis.add(k);renderPlans();};cal.appendChild(b);});
-  const md=$('modes');md.innerHTML='';{const sl=document.createElement('select');sl.innerHTML=[['','✋ Consulter (toucher un repère)']].concat(Object.entries(CAL).map(([k,v])=>[k,v.e+' '+v.n])).map(([k,l])=>`<option value="${k}"${modePlan===k?' selected':''}>${l}</option>`).join('')+(modePlan==='ECH'?'<option value="ECH" selected>📏 Étalonnage en cours</option>':'');
-    sl.onchange=()=>{modePlan=sl.value;ptsZone=[];renderPlans();};md.appendChild(sl);}
+  const md=$('modes');md.innerHTML='';{const sl=document.createElement('select');sl.innerHTML=[['','✋ Consulter (toucher un repère)']].concat(Object.entries(CAL).map(([k,v])=>[k,v.e+' '+v.n])).map(([k,l])=>`<option value="${k}"${modePlan===k?' selected':''}>${l}</option>`).join('')+(modePlan==='ECH'?'<option value="ECH" selected>📏 Étalonnage en cours</option>':'')+
+      (PERSO.reperes||[]).map(n=>`<option value="${esc(n)}"${modePlan==='EQ'&&repPerso===n?' selected':''}>📍 ${esc(n)}</option>`).join('')+optAjout('reperes');
+    sl.dataset.liste='reperes';sl.onchange=()=>{const v=sl.value;if(v&&!CAL[v]&&v!=='ECH'){modePlan='EQ';repPerso=v;}else{modePlan=v;repPerso='';}ptsZone=[];renderPlans();};md.appendChild(sl);}
   $('echInfo').textContent=p.echelle?'Échelle réglée : surfaces calculées':'Échelle non réglée';
   $('modeAide').textContent=modePlan==='ECH'?'Touchez deux points dont vous connaissez la distance réelle.':!modePlan?'Touchez un repère pour voir sa fiche et ses photos.':CAL[modePlan].zone?'Touchez les angles de la zone l\'un après l\'autre, puis « Terminer la zone ».':'Touchez le plan à l\'endroit exact.';
   $('btnZone').classList.toggle('hidden',!(modePlan&&CAL[modePlan]&&CAL[modePlan].zone&&ptsZone.length>=3));
@@ -896,7 +901,7 @@ $('planSvg').addEventListener('click',async e=>{if(!modePlan)return;const p=miss
   const code=await nouveauCode(modePlan);const r={id:code,type:modePlan,planId:p.id,x,y,creeLe:now(),photos:[]};mission.reperes=mission.reperes||[];mission.reperes.push(r);await toucherMission();
   if(modePlan==='D'){ouvrirDefaut();brouillon.repere=code;$('dLoc').value=p.toiture;sauverBrouillon();toast('Repère '+code+' placé : complétez la fiche');}
   else if(modePlan==='S'){ouvrirSondage();brouillon.repere=code;$('sLoc').value=p.toiture;sauverBrouillon();toast('Repère '+code+' placé : complétez la fiche');}
-  else{r.label=prompt(CAL[modePlan].n+' '+code+' – description',modePlan==='EP'?'Évacuation EP':modePlan==='EQ'?'Équipement technique':'Travaux préconisés')||'';await toucherMission();renderPlans();ouvrirRepere(code);}});
+  else{r.label=prompt((repPerso||CAL[modePlan].n)+' '+code+' – description',repPerso||(modePlan==='EP'?'Évacuation EP':modePlan==='EQ'?'Équipement technique':'Travaux préconisés'))||repPerso||'';await toucherMission();renderPlans();ouvrirRepere(code);}});
 async function fermerZone(){const p=mission.plans.find(x=>x.id===planCourant);const code=await nouveauCode(modePlan);
   const r={id:code,type:modePlan,planId:p.id,pts:ptsZone,...mesures(p,ptsZone),creeLe:now(),photos:[],label:prompt(CAL[modePlan].n+' '+code+' – description',modePlan==='Z'?'Zone de toiture':modePlan==='ZH'?'Zone humide':'Zone de travaux')||''};
   mission.reperes=mission.reperes||[];mission.reperes.push(r);ptsZone=[];await toucherMission();renderPlans();toast('Zone '+code+' créée');}
@@ -929,8 +934,8 @@ let annId=null,annImg=null,formes=[],outil='fleche',retourAnnot='inspection',dep
 async function ouvrirAnnot(id,retour){annId=id;retourAnnot=retour;const b=await get('blobs',id);formes=b.formes?JSON.parse(JSON.stringify(b.formes)):[];
   $('annTitre').textContent='Annoter '+(b.code||'')+(b.lien?' · '+b.lien:'');$('annLegende').value=b.legende||'';
   annImg=await createImageBitmap(b.blob);const c=$('annCanvas');c.width=annImg.width;c.height=annImg.height;
-  chips('annOutils',['➡️ Flèche','⭕ Cercle','🔤 Texte','↩️ Annuler'],false,v=>{if(v.includes('Annuler')){formes.pop();redessiner();setChip('annOutils','➡️ Flèche');return;}
-    outil=v.includes('Flèche')?'fleche':v.includes('Cercle')?'cercle':'texte';});setChip('annOutils','➡️ Flèche');redessiner();go('annot');}
+  chips('annOutils',['➡️ Flèche','⭕ Cercle','🔤 Texte libre'],false,v=>{tampon='';
+    if(v.includes('Flèche'))outil='fleche';else if(v.includes('Cercle'))outil='cercle';else{outil='texte';if(!v.includes('Texte libre'))tampon=v;}},'annotations');setChip('annOutils','➡️ Flèche');redessiner();go('annot');}
 function redessiner(){const c=$('annCanvas'),x=c.getContext('2d');x.drawImage(annImg,0,0);const L=Math.max(4,c.width/200);x.lineWidth=L;x.strokeStyle=x.fillStyle='#EE0000';
   for(const f of formes){if(f.t==='fleche'){x.beginPath();x.moveTo(f.a[0],f.a[1]);x.lineTo(f.b[0],f.b[1]);x.stroke();const an=Math.atan2(f.b[1]-f.a[1],f.b[0]-f.a[0]),T=L*5;
       x.beginPath();x.moveTo(f.b[0],f.b[1]);x.lineTo(f.b[0]-T*Math.cos(an-0.4),f.b[1]-T*Math.sin(an-0.4));x.lineTo(f.b[0]-T*Math.cos(an+0.4),f.b[1]-T*Math.sin(an+0.4));x.closePath();x.fill();}
@@ -939,7 +944,7 @@ function redessiner(){const c=$('annCanvas'),x=c.getContext('2d');x.drawImage(an
 function ptCanvas(e){const c=$('annCanvas'),r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height];}
 $('annCanvas').addEventListener('pointerdown',e=>{depart=ptCanvas(e);});
 $('annCanvas').addEventListener('pointerup',e=>{if(!depart)return;const b=ptCanvas(e);
-  if(outil==='texte'){const s=prompt('Commentaire');if(s)formes.push({t:'texte',a:depart,s});}else formes.push({t:outil,a:depart,b});depart=null;redessiner();});
+  if(outil==='texte'){const s=tampon||prompt('Commentaire');if(s)formes.push({t:'texte',a:depart,s});}else formes.push({t:outil,a:depart,b});depart=null;redessiner();});
 function legendeAuto(){const t=$('annTitre').textContent;const lien=t.split('·')[1];const it=null;
   $('annLegende').value=($('annLegende').value||'')||('Vue '+(lien?'du repère '+lien.trim():'générale')+' – '+(mission.site||'')+'. Désordre signalé par la flèche rouge.');}
 async function enregAnnot(){const b=await get('blobs',annId);b.formes=formes;b.legende=$('annLegende').value;
