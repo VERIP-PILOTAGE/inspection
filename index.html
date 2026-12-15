@@ -120,7 +120,7 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
     <p class="muted" id="liaisonInfo"></p>
   </details>
 
-  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.17</footer>
+  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.18</footer>
 </section>
 
 <!-- ============ NOUVELLE ============ -->
@@ -398,8 +398,29 @@ const FIXES=new Set(['eType','eMasq']); // menus de fonctionnement (type de rapp
 const AJOUT='__ajout';
 function LP(key,base){return [...new Set([...(base||[]),...((PERSO[key])||[])])];}
 const optAjout=key=>key&&!FIXES.has(key)?`<option value="${AJOUT}">${key==='__scen'?'➕ Nouveau scénario…':key==='__plan'?'➕ Ajouter une toiture (vue aérienne IGN)…':'➕ Ajouter un choix…'}</option>`:'';
-async function chargerPerso(){const r=await get('meta','listes');PERSO=(r&&r.data)||{};}
-async function sauverPerso(){await put('meta',{k:'listes',data:PERSO});renderPerso();}
+async function chargerPerso(){const r=await get('meta','listes');PERSO=(r&&r.data)||{};const j=await get('meta','listesJ');
+  if(j&&j.data)JOUR=j.data;else{JOUR={};const t0=1;Object.keys(PERSO).forEach(k=>(PERSO[k]||[]).forEach(v=>{(JOUR[k]=JOUR[k]||{})[v]=[t0,0];}));
+    const pr=await get('meta','prix');((pr&&pr.ajouts)||[]).forEach(a=>{(JOUR.__prestas=JOUR.__prestas||{})[JSON.stringify(a)]=[t0,0];});await put('meta',{k:'listesJ',data:JOUR});}}
+async function sauverPerso(){noterJournal();await put('meta',{k:'listes',data:PERSO});renderPerso();}
+/* ---- Synchronisation des ajouts (choix des menus et prestations) entre tous les appareils, via VERIP PILOTAGE (Google Drive) ---- */
+let JOUR={},syncT=null,syncEnCours=false;
+const actifs=k=>Object.entries(JOUR[k]||{}).filter(([,x])=>!x[1]).sort((a,b)=>a[1][0]-b[1][0]).map(([v])=>v);
+function noterJournal(){const t=Date.now();let chg=false;
+  const comparer=(k,liste)=>{const a=new Set(actifs(k)),n=new Set(liste);n.forEach(v=>{if(!a.has(v)){(JOUR[k]=JOUR[k]||{})[v]=[t,0];chg=true;}});a.forEach(v=>{if(!n.has(v)){JOUR[k][v]=[t,1];chg=true;}});};
+  Object.keys(JOUR).filter(k=>k!=='__prestas'&&!PERSO[k]).forEach(k=>comparer(k,[]));Object.keys(PERSO).forEach(k=>comparer(k,PERSO[k]||[]));
+  if(prixLib)comparer('__prestas',(prixLib.ajouts||[]).map(a=>JSON.stringify(a)));
+  if(chg){put('meta',{k:'listesJ',data:JOUR});planSync(800);}}
+function planSync(d){clearTimeout(syncT);syncT=setTimeout(synchroListes,d||800);}
+async function synchroListes(){const code=localStorage.getItem('verip-code');if(!code||!navigator.onLine||!API_URL||syncEnCours)return;syncEnCours=true;
+  try{const r=await fetch(API_URL,{method:'POST',body:JSON.stringify({code,action:'listes',listes:JOUR})});const j=await r.json();if(!j.ok||!j.listes)return;
+    const avant=JSON.stringify(JOUR),M=j.listes;let encore=false;Object.keys(JOUR).forEach(k=>Object.keys(JOUR[k]).forEach(v=>{const x=(M[k]||{})[v];if(!x||x[0]<JOUR[k][v][0]){(M[k]=M[k]||{})[v]=JOUR[k][v];encore=true;}}));JOUR=M;if(encore)planSync(1500);await put('meta',{k:'listesJ',data:JOUR});if(JSON.stringify(JOUR)===avant)return;
+    const P={};Object.keys(JOUR).filter(k=>k!=='__prestas').forEach(k=>{const l=actifs(k);if(l.length)P[k]=l;});PERSO=P;await put('meta',{k:'listes',data:PERSO});
+    if(!prixLib)await chargerPrix();prixLib.ajouts=actifs('__prestas').map(x=>{try{return JSON.parse(x);}catch(e){return null;}}).filter(Boolean);await put('meta',prixLib);
+    renderPerso();menuBiblio();if(document.querySelector('select[data-liste]'))rendreAjoutables();
+    localStorage.setItem('verip-sync',String(Date.now()));
+  }catch(e){}finally{syncEnCours=false;}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')planSync(300);});
+addEventListener('online',()=>planSync(500));setInterval(()=>planSync(10),5*60*1000);
 /* ---- Fenêtre de saisie intégrée (remplace les boîtes du navigateur) ---- */
 function fenetre(titre,champs,okLib){return new Promise(res=>{let o=$('fenSaisie');if(!o){o=document.createElement('div');o.id='fenSaisie';document.body.appendChild(o);}
   o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:flex-end;justify-content:center';
@@ -1174,9 +1195,9 @@ function menuBiblio(){const sl=$('eBib');if(!sl||!prixLib)return;const l=biblio(
 async function nouvellePresta(){const r=await fenetre('Nouvelle prestation',[{label:'Désignation',zone:true,ph:'Ex. Remplacement d’un lanterneau d’éclairement'},{label:'Rubrique',val:'Mes prestations',ph:'Ex. Ouvrages annexes'},{label:'Unité',val:'u',ph:'m², ml, u, ens…'},{label:'Prix unitaire HT (€)',mode:'decimal',ph:'Laisser vide : à renseigner',aide:'Elle s’ajoute à la préconisation et reste dans la bibliothèque pour les prochaines inspections.'}],'Ajouter');
   if(!r||!r[0])return;prixLib.ajouts=prixLib.ajouts||[];let n=prixLib.ajouts.length+1,code;do{code='PX.'+String(n++).padStart(2,'0');}while(biblio().some(x=>x.code===code));
   const pu=r[3]?Number(r[3].replace(',','.').replace(/[^\d.]/g,'')):null;prixLib.ajouts.push({code,poste:r[1]||'Mes prestations',sous:'',des:r[0],unite:r[2]||'u',pu:isNaN(pu)?null:pu});
-  await put('meta',prixLib);await ajoutLigne(code);menuBiblio();}
+  await put('meta',prixLib);noterJournal();await ajoutLigne(code);menuBiblio();}
 async function retirerPresta(){const a=prixLib.ajouts||[];if(!a.length)return;const k=await fenetre('Retirer une prestation ajoutée',[{aide:'Touchez la prestation à retirer de la bibliothèque. Les préconisations déjà saisies ne changent pas.',liste:a.map(x=>x.code+' – '+x.des)}],false);
-  if(k==null||!a[k])return;const x=a.splice(k,1)[0];await put('meta',prixLib);menuBiblio();toast('« '+x.des+' » retiré de la bibliothèque');}
+  if(k==null||!a[k])return;const x=a.splice(k,1)[0];await put('meta',prixLib);noterJournal();menuBiblio();toast('« '+x.des+' » retiré de la bibliothèque');}
 $('eBib').addEventListener('change',async()=>{const v=$('eBib').value;$('eBib').value='';if(!v)return;if(v==='__presta')return nouvellePresta();if(v==='__prestaSuppr')return retirerPresta();await ajoutLigne(v);});
 async function supprLigne(id){const e=E();const i=e.lignes.findIndex(l=>l.id===id);const l=e.lignes.splice(i,1)[0];await majEstim();toast('Poste retiré',async()=>{e.lignes.splice(i,0,l);await majEstim();});}
 const CORRESP=[[/Relevé/,/./,['P02.2.02','P02.2.05']],[/Évacuation EP/,/Platine|crapaudine|Sous-dim/,['P04.2.05']],[/Évacuation EP/,/Stagnation/,['P02.2.04']],[/Partie courante/,/./,['P02.1.01']],
@@ -1342,7 +1363,7 @@ async function terminer(){const its=(await itemsOf(mission.id)).filter(i=>!i.sup
   mission.statut='Terminée sur chantier';await toucherMission();toast('Inspection terminée. Exportez-la pour le bureau.');go('missions');}
 
 /* ================= Démarrage : reprise exacte de l'écran ================= */
-(async()=>{db=await openDB();majReseau();majStockage();await chargerPerso();renderPerso();
+(async()=>{db=await openDB();majReseau();majStockage();await chargerPerso();renderPerso();setTimeout(()=>planSync(10),2500);
   chips('nType',TYPES,false);chips('nRev',REVS,false);chips('nProt',PROTS,false);await chargerRef();
   $('nClientSel').onchange=remplirSites;$('nSiteSel').onchange=choisirSite;setTimeout(()=>majRef(true),1500);
   const ls=localStorage.getItem('verip-last-save');if(ls)$('saved').textContent='💾 Enregistré automatiquement à '+hhmm(ls);
