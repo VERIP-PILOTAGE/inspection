@@ -118,7 +118,7 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
     <p class="muted" id="liaisonInfo"></p>
   </details>
 
-  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.21</footer>
+  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.22</footer>
 </section>
 
 <!-- ============ NOUVELLE ============ -->
@@ -257,9 +257,19 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
   <div id="guideR"></div>
   <div class="card"><h2>Étapes du rapport</h2><p class="muted">Touchez une étape pour y aller directement, dans l'ordre que vous voulez.</p><div id="etapes"></div></div>
   <div class="card"><h2>Contrôle avant de terminer</h2><div id="controles"></div></div>
+  <button class="big or" onclick="go('redac')"><span class="ic">📄</span>CRÉER LE RAPPORT (WORD + PDF)</button>
+  <div id="rapFait"></div>
   <button class="big marine" onclick="exporter()"><span class="ic">📤</span>EXPORTER / ENVOYER AU BUREAU</button>
   <button class="big vert" onclick="terminer()"><span class="ic">✅</span>TERMINER MON INSPECTION</button>
   <button class="big gris" id="btnRouvrir" onclick="rouvrir()"><span class="ic">🔓</span>ROUVRIR L'INSPECTION</button>
+</section>
+
+<section id="s-redac" class="hidden">
+  <div class="card"><h2>📄 Rapport d'inspection</h2><p class="muted">Les textes sont préparés à partir de vos saisies. Relisez-les et corrigez ce que vous voulez, puis créez le rapport.</p><div id="rdEtat"></div></div>
+  <div class="card" id="rdForm"></div>
+  <button class="big gris" onclick="apercuRapport()"><span class="ic">👁️</span>VOIR UN APERÇU (WORD)</button>
+  <button class="big vert" id="btnRap" onclick="creerRapport()"><span class="ic">✅</span>JE VALIDE : CRÉER LE WORD ET LE PDF</button>
+  <button class="big marine" onclick="go('rapport')"><span class="ic">‹</span>RETOUR</button>
 </section>
 
 <section id="s-infos" class="hidden">
@@ -313,6 +323,7 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
 <div class="sheet hidden" id="sheet"></div>
 <div class="toast" id="toast"><span id="toastTxt"></span><button id="toastBtn">ANNULER</button></div>
 
+<script src="rapport.js"></script>
 <script src="catalogue.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.2/dist/jszip.min.js" crossorigin="anonymous"></script>
 <script>
@@ -506,7 +517,7 @@ const GRAV=['Mineur','À surveiller','Urgent'];
 
 /* ================= Navigation ================= */
 let mission=null, brouillon=null, ecran='missions', pile=[];
-const PARENT={nouvelle:'missions',inspection:'missions',defaut:'inspection',sondage:'inspection',obs:'inspection',plans:'inspection',photos:'inspection',estim:'inspection',annot:'inspection'};
+const PARENT={nouvelle:'missions',inspection:'missions',defaut:'inspection',sondage:'inspection',obs:'inspection',plans:'inspection',photos:'inspection',estim:'inspection',annot:'inspection',redac:'rapport'};
 /* Retour à l'écran précédent : rien n'est perdu, la saisie en cours reste enregistrée */
 async function retour(){if(brouillon&&['defaut','sondage','obs'].includes(ecran))await sauverBrouillon();
   let prec=pile.pop();while(prec&&prec===ecran)prec=pile.pop();await go(prec||PARENT[ecran]||'missions',true);}
@@ -514,8 +525,8 @@ async function go(s,enArriere){if(!enArriere&&ecran&&ecran!==s&&ecran!=='nouvell
   $('btnBack').classList.toggle('hidden',s==='missions');scrollTo(0,0);
   localStorage.setItem('verip-ecran',s);if(mission)localStorage.setItem('verip-mission',mission.id);
   const nav=$('nav');nav.classList.toggle('hidden',!mission||['missions','nouvelle'].includes(s));
-  [...nav.children].forEach(b=>b.classList.toggle('act',b.dataset.e===s||(b.dataset.e==='inspection'&&['defaut','sondage','obs'].includes(s))));
-  if(s==='rapport')await renderRapport();if(s==='infos')renderInfos();
+  [...nav.children].forEach(b=>b.classList.toggle('act',b.dataset.e===s||(b.dataset.e==='rapport'&&s==='redac')||(b.dataset.e==='inspection'&&['defaut','sondage','obs'].includes(s))));
+  if(s==='redac')await renderRedac();if(s==='rapport')await renderRapport();if(s==='infos')renderInfos();
   if(s==='missions'){$('titre').textContent='VERIP Inspection';await renderMissions();renderLiaison();}
   if(s==='nouvelle'){chips('nType',TYPES,false);chips('nRev',REVS,false);chips('nProt',PROTS,false);remplirDonneurs();['nSite','nAdr','nClient'].forEach(i=>$(i).value='');majRef(true);}
   if(s==='inspection')await renderInspection();
@@ -592,7 +603,7 @@ async function recevoirFichiers(m,doc,dire){const l=await manquants(m,doc);let n
     try{const j=await appel({action:'insp.fichier.lire',gid:gidDe(m),id:mb.id});const bin=atob(j.data),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
       const x=Object.assign({},mb,{blob:new Blob([u],{type:j.mime}),envoye:MARQUE(mb)});if(x.missionId)x.missionId=m.id;await poser('blobs',x);urls.delete(mb.id);}
     catch(e){ko++;if(!navigator.onLine)break;}}return ko;}
-const saisieEnCours=()=>!!brouillon||['nouvelle','defaut','sondage','obs','annot','estim','infos'].includes(ecran);
+const saisieEnCours=()=>!!brouillon||['nouvelle','defaut','sondage','obs','annot','estim','infos','redac'].includes(ecran);
 async function envoyerUne(mid){let m=await get('missions',mid);if(!m){SALE.delete(mid);ecrSale();return;}
   const gid=gidDe(m),ks='sync:'+gid;let s=(await get('meta',ks))||{k:ks,rev:0,doc:null};
   if(!m.gid){m.gid=gid;await poser('missions',m);if(mission&&mission.id===mid)mission.gid=gid;}
@@ -1150,7 +1161,7 @@ async function renderRapport(){afficherGuide('guideR');$('titre').textContent=nu
   if(!mission.revetement)pb.push(['Revêtement d\'étanchéité non indiqué (PVC, TPO, EPDM, bitume…)',"go('infos')"]);if(!metOk)pb.push(['Métré à faire dans VERIP Métré',"go('plans')"]);if(!batiment().acces)pb.push(['Accès à la toiture non indiqué',"go('plans')"]);
   if(e&&e.lignes.length&&!e.valide)pb.push(['Préconisations à valider',"go('estim')"]);
   $('controles').innerHTML=pb.length?pb.map(([t,a])=>`<div class="etape"><div class="t">🟠 ${esc(t)}</div><button class="chip" onclick="${a}">Corriger ›</button></div>`).join(''):'<div class="ok">✅ Aucun point bloquant.</div>';
-  $('btnRouvrir').classList.toggle('hidden',mission.statut==='En cours');}
+  $('btnRouvrir').classList.toggle('hidden',mission.statut==='En cours');$('rapFait').innerHTML=await etatRapport();}
 function renderInfos(){$('iClient').value=mission.client||'';$('iSite').value=mission.site||'';$('iAdr').value=mission.adresse||'';
   chips('iType',TYPES,false);chips('iRev',REVS,false);chips('iProt',PROTS,false);selVal('iType',mission.type||'');selVal('iRev',mission.revetement||'');selVal('iProt',mission.protection||'');}
 async function enregInfos(){Object.assign(mission,{client:$('iClient').value.trim(),site:$('iSite').value.trim(),adresse:$('iAdr').value.trim(),type:$('iType').dataset.val||mission.type,revetement:$('iRev').dataset.val||mission.revetement||'',protection:$('iProt').dataset.val||mission.protection});
@@ -1164,6 +1175,84 @@ async function modifierItem(id){const it=await get('items',id);if(!it)return;
   if(it.type==='sondage'){ouvrirSondage();setChip('sHum',it.humidite);Object.entries({sLoc:'localisation',sComp:'composition',sRes:'resultat'}).forEach(([i,k])=>$(i).value=it[k]||'');}
   if(it.type==='observation'){ouvrirObs();$('oBrut').value=it.brut||'';$('oPro').value=it.texte||'';}
   brouillon.photos=(it.photos||[]).slice();brouillon.editId=id;brouillon.repere=it.repere;cibleP=brouillon.pref;lireForm();sauverBrouillon();afficherThumbs();toast('Modification de '+(it.code||'la saisie'));}
+
+/* ================= Rapport d'inspection : Word + PDF (modèle validé le 29/12/2026) ================= */
+/* mission.rapport : textes corrigés à la main (seulement ceux qui diffèrent du texte préparé) + fait = dernier rapport créé */
+const bas=t=>{t=String(t||'').trim();return t&&!/^[A-ZÀ-Ý]{2}/.test(t)?t.charAt(0).toLowerCase()+t.slice(1):t;};
+const point=t=>{t=String(t||'').trim();return t&&!/[.!?…]$/.test(t)?t+'.':t;};
+const RANG={'Urgent':0,'À surveiller':1,'Mineur':2};
+let ADR={};try{ADR=JSON.parse(localStorage.getItem('verip-adresses')||'{}');}catch(e){}
+const LIB={site:'Nom du site',adresse:'Adresse du site',client:'Donneur d\'ordre',clientAdresse:'Adresse du donneur d\'ordre',date:'Date de l\'inspection',controles:'Contrôles réalisés',synthese:'Synthèse (première page)',objet:'Objet de la mission',conclusion:'Conclusion',preconisations:'Préconisations, par ordre de priorité (une par ligne)'};
+/* Textes préparés à partir des seules saisies : rien n'est inventé */
+function textesAuto(its){const D=its.filter(i=>i.type==='defaut').sort((a,b)=>(a.code||'').localeCompare(b.code||'')),S=its.filter(i=>i.type==='sondage'),O=its.filter(i=>i.type==='observation');
+  const uniq=l=>[...new Set(l.filter(Boolean))],liste=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' et '+l[l.length-1];const u=D.filter(d=>d.gravite==='Urgent');
+  const c=(mission.client||'').trim(),nT=Math.max(1,toitures().length),tout=O.map(o=>o.texte).concat(D.map(d=>d.observation),S.map(x=>x.resultat)).join(' ');
+  const son=S.map(x=>[x.resultat&&'Sondage '+x.code+' : '+point(bas(x.resultat)),!x.resultat&&x.humidite&&'Sondage '+x.code+' : '+point(bas(x.humidite))].filter(Boolean).join(' ')).filter(Boolean);
+  const e=mission.estim,sc={};((e&&e.scenarios)||[]).forEach(x=>{const L=e.lignes.filter(l=>l.scen===x.id);if(!L.length)return;const rep=uniq(L.map(l=>l.repere)).filter(r=>/^D/.test(r));
+    const rv=bas(mission.revetement).replace(/^non identifié.*/i,''),pr=/sans|autoprot/i.test(mission.protection||'')?'':bas(mission.protection);
+    sc[x.id]=/^Réfection complète/.test(x.nom)?'Réfection complète'+(rv?' adaptée au revêtement '+rv:'')+(pr?' sous '+pr:'')+'.':[rep.length?'Reprise '+(rep.length>1?'des désordres ':'du désordre ')+liste(rep)+'.':'',L.some(l=>/Entretien annuel/.test(l.designation))?'Entretien annuel, pour prolonger la durée de vie de l\'étanchéité.':''].filter(Boolean).join(' ');});
+  return{site:mission.site||'',adresse:mission.adresse||'',client:c,clientAdresse:(ADR[mission.clientId]||{}).adresse||'',date:new Date(mission.creeLe).toLocaleDateString('fr-FR'),
+    controles:['Examen visuel',/fumig|fumée/i.test(tout)&&'test au fumigène',/arrosage|mise en eau/i.test(tout)&&'mise en eau',S.length&&'sondage destructif'].filter(Boolean).join(', '),
+    synthese:[D.length?`L'inspection a relevé ${D.length} désordre${D.length>1?'s':''} : ${liste(uniq(D.map(d=>bas(d.element)+(d.desordre?' ('+bas(d.desordre)+')':''))))}.`:'Aucun désordre n\'a été relevé lors de cette inspection.'].concat(son,u.length?[u.length>1?`Les désordres ${liste(u.map(d=>d.code))} sont à traiter en urgence.`:`Le désordre ${u[0].code} est à traiter en urgence.`]:[]).join('\n'),
+    objet:`${c?'À la demande '+(/^[aeiouyàâéèêëîïôöûü]/i.test(c)?"d'":'de ')+c+', ':''}VERIP ETANCHEITE a inspecté ${nT>1?'les toitures':'la toiture'} du site afin d'en relever l'état, de localiser les désordres et de proposer les travaux nécessaires.`,
+    conclusion:[D.length?`Selon nos constatations, l'étanchéité présente des désordres sur les points suivants : ${liste(uniq(D.map(d=>bas(d.localisation||d.element))))}.`:'Selon nos constatations, aucun désordre visible n\'a été relevé à la date de l\'inspection.'].concat(son).join('\n'),
+    preconisations:uniq(D.slice().sort((a,b)=>(RANG[a.gravite]??1)-(RANG[b.gravite]??1)).map(d=>point(d.preconisation||('Traiter : '+bas(d.element)+(d.desordre?', '+bas(d.desordre):''))))).join('\n'),sc};}
+const texteRap=(a,k)=>{const r=mission.rapport||{};if(k.startsWith('sc:')){const id=k.slice(3);return r.sc&&r.sc[id]!=null?r.sc[id]:a.sc[id]||'';}return r[k]!=null?r[k]:a[k]||'';};
+const itemsRap=async()=>(await itemsOf(mission.id)).filter(i=>!i.supprime);
+async function renderRedac(){$('titre').textContent=numDe(mission);const mid=mission.id,a=textesAuto(await itemsRap());const e=mission.estim;
+  const ch=(k,l,zone)=>{const v=texteRap(a,k),r=mission.rapport||{},mod=k.startsWith('sc:')?r.sc&&r.sc[k.slice(3)]!=null:r[k]!=null;return `<label>${esc(l)}</label>${zone?`<textarea data-r="${esc(k)}" style="min-height:${Math.min(260,70+24*Math.ceil(v.length/38))}px">${esc(v)}</textarea>`:`<input data-r="${esc(k)}" value="${esc(v)}">`}${mod?`<button class="chip" style="margin-top:6px;font-size:14px" onclick="autoRap('${esc(k)}')">↺ Remettre le texte préparé</button>`:''}`;};
+  $('rdForm').innerHTML=['site','adresse','client','clientAdresse','date','controles'].map(k=>ch(k,LIB[k])).join('')+['synthese','objet'].map(k=>ch(k,LIB[k],1)).join('')+((e&&e.scenarios)||[]).filter(x=>e.lignes.some(l=>l.scen===x.id)).map(x=>ch('sc:'+x.id,'Solution '+x.id+' – '+x.nom.replace(/^Scénario [A-Z] ?–? ?/,'')+' (vide = non affichée)',1)).join('')+['conclusion','preconisations'].map(k=>ch(k,LIB[k],1)).join('');
+  $('rdEtat').innerHTML=await etatRapport();
+  if(mission.clientId&&!ADR[mission.clientId]&&peutEnvoyer())try{const j=await appel({action:'insp.client',id:mission.clientId});ADR[mission.clientId]={adresse:j.adresse||'',type:j.type||''};try{localStorage.setItem('verip-adresses',JSON.stringify(ADR));}catch(x){}
+    const i=document.querySelector('#rdForm [data-r=clientAdresse]');if(mission&&mission.id===mid&&i&&!i.value&&document.activeElement!==i)i.value=j.adresse||'';}catch(x){}}
+$('rdForm').addEventListener('change',async ev=>{const k=ev.target.dataset.r;if(!k)return;await garderTexte(k,ev.target.value.trim());$('rdEtat').innerHTML=await etatRapport();});
+async function garderTexte(k,v){const a=textesAuto(await itemsRap()),r=Object.assign({},mission.rapport);if(k.startsWith('sc:')){const id=k.slice(3);r.sc=Object.assign({},r.sc);if(v===(a.sc[id]||''))delete r.sc[id];else r.sc[id]=v;}else if(v===a[k])delete r[k];else r[k]=v;mission.rapport=r;await toucherMission();}
+async function autoRap(k){const r=Object.assign({},mission.rapport);if(k.startsWith('sc:')){r.sc=Object.assign({},r.sc);delete r.sc[k.slice(3)];}else delete r[k];mission.rapport=r;await toucherMission();const y=scrollY;await renderRedac();scrollTo(0,y);}
+const signe=o=>{const t=canon(o);let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h.toString(36)+t.length.toString(36);};
+const sigRap=d=>signe(Object.assign({},d,{clientType:'',clientAdresse:(mission.rapport||{}).clientAdresse||''})); // l'adresse venue de PILOTAGE ne compte pas : elle peut manquer sur un autre appareil
+async function etatRapport(){const f=(mission.rapport||{}).fait;if(!f)return '';const d=await donneesRapport();const ok=sigRap(d)===f.sig;
+  return `<div class="${ok?'ok':'warn'}">${ok?'✅ Rapport créé':'⚠️ L\'inspection a changé depuis le rapport créé'} le ${new Date(f.le).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}${ok?'.':' : créez-le de nouveau, il remplacera l\'ancien.'}<div class="row" style="margin-top:8px">${f.pdf?`<a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(f.pdf)}">📕 Ouvrir le PDF</a>`:`<button class="chip" onclick="refairePdf()">Refaire le PDF</button>`}<a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(f.word)}">📘 Ouvrir le Word</a></div></div>`;}
+/* Contenu du rapport (sans les fichiers image) */
+async function donneesRapport(){const its=await itemsRap(),a=textesAuto(its),t=k=>texteRap(a,k),li=k=>t(k).split('\n').map(x=>x.trim()).filter(Boolean),b=batiment(),e=mission.estim;
+  const ph=new Map((await photosMission()).map(x=>[x.id,x])),pp=l=>(l||[]).map(id=>ph.get(id)).filter(Boolean).map(x=>({id:x.id,code:x.code,legende:x.legende||'',v:x.annote?signe(x.formes||[]):''}));
+  const tri=(x,y)=>(x.code||x.creeLe||'').localeCompare(y.code||y.creeLe||''),desc=[mission.type,bas(mission.revetement),mission.protection&&(/sans|autoprot/i.test(mission.protection)?bas(mission.protection):'protection '+bas(mission.protection))].filter(Boolean).join(' · ');
+  const Z=zonesMetre(),noms=Z.length?Z:toitures().map(n=>[n,null]);
+  const libres=its.filter(i=>i.type==='photo').sort(tri).flatMap(i=>pp(i.photos));const O=its.filter(i=>i.type==='observation').sort(tri);
+  return{num:numDe(mission),client:t('client'),clientAdresse:t('clientAdresse'),clientType:mission.typeClient||(ADR[mission.clientId]||{}).type||'',site:t('site'),adresse:t('adresse'),date:t('date'),inspecteur:'Rachid BELLIL',
+    toitures:noms.map(([n,v])=>({titre:/toiture|terrasse|zone|b[âa]t/i.test(n)?n:'Toiture '+n,court:n,description:desc,metres:v?MESURES.filter(([k])=>v[k]>0&&!['b2','relm2'].includes(k)).map(([k,l,u])=>[l,nb(v[k])+(u==='u'?'':' '+u)]):[]})),
+    synthese:li('synthese'),objet:t('objet'),mission:[['Type de toiture',mission.type],["Revêtement d'étanchéité",mission.revetement],['Protection',mission.protection],['Accès',b.acces],b.hauteur&&['Hauteur du bâtiment',nb(b.hauteur)+' m'],b.isolant!=null&&b.isolant!==''&&["Épaisseur d'isolant",Number(b.isolant)?nb(b.isolant)+' mm':'non isolée'],['Contrôles réalisés',t('controles')]].filter(Boolean),
+    defauts:its.filter(i=>i.type==='defaut').sort(tri).map(d=>({code:d.code||'',element:d.element||'',desordre:d.desordre||'',localisation:d.localisation||'',quantite:d.quantite?d.quantite+' '+(d.unite||''):'',gravite:d.gravite||'',observation:d.observation||'',preconisation:d.preconisation||'',photos:pp(d.photos)})),
+    sondages:its.filter(i=>i.type==='sondage').sort(tri).map(x=>({code:x.code||'',localisation:x.localisation||'',composition:x.composition||'',resultat:x.resultat||'',humidite:x.humidite||'',photos:pp(x.photos)})),
+    observations:O.map((o,i)=>({titre:O.length>1?'Observation '+(i+1):'Observation',texte:o.texte||'',photos:pp(o.photos)})).concat(libres.length?[{titre:'Autres photos de l\'inspection',texte:'',photos:libres}]:[]),
+    travaux:((e&&e.scenarios)||[]).filter(x=>e.lignes.some(l=>l.scen===x.id)&&t('sc:'+x.id)).map(x=>({id:x.id,nom:x.nom.replace(/^Scénario [A-Z] ?–? ?/,'')||'Travaux proposés',raison:t('sc:'+x.id)})),conclusion:li('conclusion'),preconisations:li('preconisations').map(x=>x.replace(/^\d+[.)]\s*/,''))};}
+/* Photo entière (jamais rognée ni déformée), allégée à 1500 px, version annotée si elle existe */
+async function photoRap(id){const b=await get('blobs',id),x=b&&b.annote?(await get('blobs',b.annote))||b:b;if(!x||!x.blob)return null;const m=await createImageBitmap(x.blob),k=Math.min(1,1500/Math.max(m.width,m.height)),c=document.createElement('canvas');c.width=Math.round(m.width*k);c.height=Math.round(m.height*k);c.getContext('2d').drawImage(m,0,0,c.width,c.height);if(m.close)m.close();
+  const o=await new Promise(r=>c.toBlob(r,'image/jpeg',.84));return{bytes:new Uint8Array(await o.arrayBuffer()),w:c.width,h:c.height,ext:'jpg',alt:b.legende||b.code||''};}
+async function fabriquer(D,o){if(!self.JSZip)throw new Error('Il manque un élément de l\'application : ouvrez-la une fois avec du réseau.');
+  const im={},ids=[...new Set([...D.defauts,...D.sondages,...D.observations].flatMap(x=>x.photos.map(p=>p.id)))];let n=0,manq=0;for(const id of ids){$('toastTxt').textContent='Photos '+(++n)+' sur '+ids.length;const p=await photoRap(id).catch(()=>null);if(p)im[id]=p;else manq++;}
+  if(manq&&!confirm(manq+' photo(s) ne sont pas encore arrivées sur cet appareil et manqueront dans le rapport. Continuer ?'))return null;
+  const lire=async u=>{const r=await fetch(u);if(!r.ok)throw new Error('Modèle du rapport introuvable');return r.arrayBuffer();};im.qualibat={bytes:new Uint8Array(await lire('./qualibat.png')),w:372,h:482,ext:'png',alt:'Qualibat 3211'};
+  return RAPINSP.generer(JSZip,await lire('./modele-rapport.docx'),Object.assign(copie(D),{faitLe:new Date().toLocaleDateString('fr-FR')},o),im);}
+let enRapport=false;
+const nomRap=D=>("Rapport d'inspection "+D.num+' - '+D.site.replace(/[\\/:*?"<>|]+/g,' ')).slice(0,110).trim()+'.docx';
+async function apercuRapport(){if(enRapport)return;enRapport=true;toast('Préparation de l\'aperçu…');try{const D=await donneesRapport(),u=await fabriquer(D,{mention:'Aperçu avant validation'});if(!u)return;
+    const f=new File([u],'APERCU '+nomRap(D),{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+    if(/iPhone|iPad|Android|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1&&navigator.canShare&&navigator.canShare({files:[f]})){const r=await fenetre('Aperçu prêt',[{aide:'Le rapport porte la mention « Aperçu avant validation ». Rien n\'est encore rangé dans Drive.',liste:['📄 Ouvrir l\'aperçu']}],false);if(r==null)return;try{await navigator.share({files:[f],title:f.name});}catch(e){if(e.name!=='AbortError')throw e;}return;}
+    const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000);toast('Aperçu téléchargé');}
+  catch(e){toast(e.message||'Aperçu impossible.');}finally{enRapport=false;}}
+async function creerRapport(){if(enRapport)return;if(!peutEnvoyer()){toast(navigator.onLine?'Saisissez d\'abord le code dans « Liaison PILOTAGE ».':'Pas de réseau : l\'aperçu fonctionne, le rapport définitif se crée au retour du réseau.');return;}
+  const m=mission,D=await donneesRapport(),vide=[];if(!D.client)vide.push('donneur d\'ordre');if(!D.adresse)vide.push('adresse du site');if(!D.defauts.length&&!D.sondages.length&&!D.observations.length)vide.push('aucun constat saisi : le rapport dira qu\'aucun désordre n\'a été relevé');if(!zonesMetre().length)vide.push('métrés');const sg=D.defauts.filter(d=>!d.gravite).map(d=>d.code);if(sg.length)vide.push('gravité de '+sg.join(', '));const sp=D.defauts.filter(d=>!d.photos.length).map(d=>d.code);if(sp.length)vide.push('photo de '+sp.join(', '));
+  if(!confirm((vide.length?'À compléter : '+vide.join(' ; ')+'.\n\n':'')+'Vous confirmez avoir relu le rapport ? Il sera rangé dans Google Drive et remplacera l\'ancien s\'il existe.'))return;
+  enRapport=true;$('btnRap').disabled=true;const dit=t=>{$('rdEtat').innerHTML=`<div class="warn">⏳ ${t}</div>`;scrollTo(0,0);};
+  try{dit('Fabrication du Word…');const u=await fabriquer(D,{valide:new Date().toLocaleDateString('fr-FR')});if(!u)return;
+    if(!m.num||SALE.has(m.id)){dit('Enregistrement de l\'inspection…');for(let i=0;i<120&&(envoiEnCours||SALE.has(m.id)||!m.num);i++){if(!envoiEnCours)await envoyerTout();if(SALE.has(m.id))await new Promise(r=>setTimeout(r,500));if(i>5&&!envoiEnCours&&mission.num)break;}if(!(await get('missions',m.id)).num)throw new Error('L\'inspection n\'a pas encore son numéro : réessayez dans un instant.');}
+    if(D.num!==numDe(mission))throw new Error('L\'inspection vient de recevoir son numéro '+numDe(mission)+' : touchez de nouveau le bouton.');
+    dit('Rangement du Word dans Google Drive…');const w=await appel({action:'insp.rapport',gid:gidDe(m),site:D.site,data:(await b64(new Blob([u]))).split(',')[1]});
+    const fait={le:now(),word:w.url,wid:w.id,pdf:'',sig:sigRap(D)};mission.rapport=Object.assign({},mission.rapport,{fait});await toucherMission();
+    dit('Création du PDF…');try{const p=await appel({action:'insp.rapport.pdf',gid:gidDe(m),id:w.id});mission.rapport=Object.assign({},mission.rapport,{fait:Object.assign({},fait,{pdf:p.url})});await toucherMission();toast('Rapport créé : Word et PDF rangés dans Drive');}catch(e){toast('Le Word est rangé, mais le PDF n\'a pas pu être fait : touchez « Refaire le PDF ».');}}
+  catch(e){toast(e.message==='PILOTAGE'||e.name==='AbortError'||e instanceof TypeError?'VERIP PILOTAGE ne répond pas. Vos textes sont gardés, réessayez.':e.message);}
+  finally{enRapport=false;$('btnRap').disabled=false;if(mission&&ecran==='redac')$('rdEtat').innerHTML=await etatRapport();}}
+async function refairePdf(){const f=(mission.rapport||{}).fait;if(!f||enRapport)return;if(!peutEnvoyer()){toast('Il faut du réseau.');return;}enRapport=true;toast('Création du PDF…');try{const p=await appel({action:'insp.rapport.pdf',gid:gidDe(mission),id:f.wid});mission.rapport=Object.assign({},mission.rapport,{fait:Object.assign({},f,{pdf:p.url})});await toucherMission();toast('PDF créé');}catch(e){toast('PDF impossible pour l\'instant.');}finally{enRapport=false;if(ecran==='redac')$('rdEtat').innerHTML=await etatRapport();if(ecran==='rapport')$('rapFait').innerHTML=await etatRapport();}}
 
 /* ================= Export / import (terminer au bureau, copie de sécurité) ================= */
 const b64=blob=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(blob);});
