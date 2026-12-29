@@ -1,8 +1,8 @@
 // VERIP Inspection – service worker : l'application s'ouvre sans réseau.
-const VERSION = 'verip-terrain-v3-19';
+const VERSION = 'verip-terrain-v3-20';
 const FILES = ['./', './index.html', './manifest.webmanifest', './catalogue.js',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
-// Bibliothèques gratuites (lecture des PDF, export Excel) gardées dans l'appareil
+// Bibliothèques gratuites (lecture des PDF, création de documents) gardées dans l'appareil
 const CDN = ['https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/pdf.min.mjs', 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/pdf.worker.min.mjs', 'https://cdn.jsdelivr.net/npm/jszip@3.10.2/dist/jszip.min.js'];
 
 self.addEventListener('install', e => {

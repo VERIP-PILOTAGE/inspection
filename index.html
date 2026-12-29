@@ -68,8 +68,6 @@ table.fin{width:100%;border-collapse:collapse;font-size:14px}table.fin td,table.
 table.fin th{background:var(--marine);color:#fff}table.fin .n{text-align:right;white-space:nowrap}table.fin tr.st td{background:#EAF1FA;font-weight:700}table.fin tr.tot td{background:var(--or);font-weight:700}
 .ligne{border:1.5px solid #c3cad6;border-radius:12px;padding:10px;margin-bottom:10px}.ligne .des{font-size:14px;margin-bottom:6px}.ligne input,.ligne select{font-size:16px;padding:8px}
 .ligne .row{gap:6px}.ligne label{font-size:13px;margin:4px 0 2px}.alerte{color:var(--rouge);font-weight:700}
-.indicatif{background:#FFF8E1;border:1.5px solid var(--or);border-radius:10px;padding:10px;font-size:14px;font-weight:700;color:#6b5200;margin-bottom:12px}
-.sans-argent .argent{display:none!important}
 .cat-prioritaire{border-left:6px solid #EE0000}.cat-recommande{border-left:6px solid #E07A1F}.cat-preventif{border-left:6px solid #2871BA}
 #nav{position:fixed;left:0;right:0;bottom:0;z-index:12;background:#fff;border-top:1px solid #c3cad6;display:flex;padding:4px 2px calc(env(safe-area-inset-bottom) + 4px);box-shadow:0 -2px 10px rgba(0,0,0,.08)}
 #nav button{flex:1;border:0;background:none;font-family:inherit;font-size:11px;color:#5b6475;padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:2px}
@@ -120,7 +118,7 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
     <p class="muted" id="liaisonInfo"></p>
   </details>
 
-  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.19</footer>
+  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.20</footer>
 </section>
 
 <!-- ============ NOUVELLE ============ -->
@@ -258,26 +256,17 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
     </div>
     <div class="card" id="metresCard"><h2>📐 Métrés de cette toiture</h2><div id="metresAuto"></div><div id="metresQ"></div>
       <button class="big vert" style="margin-top:10px" onclick="enregMetres()"><span class="ic">💾</span>ENREGISTRER LES MÉTRÉS</button>
-      <button class="big or" onclick="enregMetres().then(()=>go('estim'))"><span class="ic">🛠️</span>PRÉ-REMPLIR L'ESTIMATION</button></div>
+      <button class="big or" onclick="enregMetres().then(()=>go('estim'))"><span class="ic">🛠️</span>PRÉPARER LES TRAVAUX</button></div>
     <div class="card"><h2>Légende (automatique)</h2><div id="legende"></div></div>
   </div>
   <button class="big marine" onclick="go('inspection')"><span class="ic">‹</span>RETOUR À L'INSPECTION</button>
 </section>
 
 <section id="s-estim" class="hidden">
-  <div class="indicatif argent">⚠️ Estimation indicative : elle ne constitue pas un devis contractuel.</div>
-  <div class="card">
-    <h2>Type de rapport</h2>
-    <div class="chips" id="eType"></div>
-    <p class="muted" id="eTypeAide"></p>
-  </div>
   <div id="eFin">
     <div class="card">
-      <h2>Paramètres</h2>
-      <div class="argent"><label style="margin-top:0">TVA</label><div class="chips" id="eTva"></div></div>
-      <label>Scénario de réparation affiché</label><div class="chips" id="eScen"></div>
+      <h2>Scénario de réparation affiché</h2><div class="chips" id="eScen"></div>
       <div class="row" style="margin-top:8px"><button class="chip" onclick="ajoutScenario()">➕ Nouveau scénario</button><button class="chip" onclick="renommerScenario()">✏️ Renommer</button><button class="chip" onclick="dupliquerScenario()">📄 Dupliquer</button></div>
-      <div class="argent"><label>Rapport client</label><div class="chips" id="eMasq"></div></div>
     </div>
     <button class="big or" onclick="proposerLignes()"><span class="ic">🪄</span>PROPOSER LES PRÉCONISATIONS DEPUIS LES DÉSORDRES</button>
     <button class="big gris" onclick="scenariosAuto()"><span class="ic">⚖️</span>CRÉER LES SCÉNARIOS RÉPARATION / RÉFECTION COMPLÈTE</button>
@@ -293,12 +282,6 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
     <details class="plus"><summary>⚖️ Comparaison des scénarios</summary><div id="eComp" style="margin-top:8px"></div></details>
     <details class="plus"><summary>📅 Programme pluriannuel de travaux</summary><div id="ePluri" style="margin-top:8px"></div></details>
     <div class="card" id="eValid"></div>
-    <button class="big marine argent" onclick="exportExcel()"><span class="ic">📊</span>EXPORT EXCEL</button>
-    <details class="plus argent">
-      <summary>📚 Bibliothèque de prix</summary>
-      <p class="muted">Reprise du catalogue VERIP PILOTAGE. Un prix modifié ici sert pour les prochaines estimations. Un prix modifié dans un poste ne vaut que pour ce chantier.</p>
-      <input id="bRech" placeholder="Rechercher dans la bibliothèque…"><div id="bRes"></div>
-    </details>
   </div>
   <button class="big marine" onclick="go('inspection')"><span class="ic">‹</span>RETOUR À L'INSPECTION</button>
 </section>
@@ -395,8 +378,8 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const BOUTONS=new Set();let tampon='';
 /* ---- Choix ajoutés par l'utilisateur dans les menus déroulants (gardés sur l'appareil, utilisables hors connexion) ---- */
 let PERSO={};
-const LISTE={nType:'types',iType:'types',nRev:'revs',iRev:'revs',nProt:'prots',iProt:'prots',dElem:'elements',dGrav:'gravites',sHum:'humidites',eTva:'tva',eScen:'__scen'};
-const FIXES=new Set(['eType','eMasq']); // menus de fonctionnement (type de rapport, affichage des montants) : pas d'ajout
+const LISTE={nType:'types',iType:'types',nRev:'revs',iRev:'revs',nProt:'prots',iProt:'prots',dElem:'elements',dGrav:'gravites',sHum:'humidites',eScen:'__scen'};
+const FIXES=new Set([]);
 const AJOUT='__ajout';
 function LP(key,base){return [...new Set([...(base||[]),...((PERSO[key])||[])])];}
 const optAjout=key=>key&&!FIXES.has(key)?`<option value="${AJOUT}">${key==='__scen'?'➕ Nouveau scénario…':key==='__plan'?'➕ Ajouter une toiture (vue aérienne IGN)…':'➕ Ajouter un choix…'}</option>`:'';
@@ -446,10 +429,10 @@ document.addEventListener('change',ev=>{const sl=ev.target;if(sl.tagName!=='SELE
   if(key==='__scen'){ajoutScenario();return;}
   if(key==='__plan'){AE.ouvert=true;renderPlans();vueAerienne(true);$('aerienne').scrollIntoView({behavior:'smooth'});return;}
   (async()=>{const nom=NOMS_LISTES[key]||(String(key).startsWith('des:')?'Désordres – '+key.slice(4):'');
-    const txt=((await saisir(key==='tva'?'Nouveau taux de TVA':key==='annees'?'Nouvelle année':'Ajouter un choix'+(nom?' – '+nom:''),'',
-      key==='tva'?'Exemple : 5,5':key==='annees'?'Exemple : 2034':'Il sera sélectionné tout de suite et restera dans ce menu sur cet appareil.',
-      key==='tva'?'5,5':key==='annees'?'2034':'Votre texte',key==='tva'||key==='annees'?'decimal':''))||'').trim();
-    let v=txt;if(key==='tva'&&txt){const n=parseFloat(txt.replace(',','.').replace(/[^\d.]/g,''));v=isNaN(n)?'':'TVA '+String(n).replace('.',',')+' %';}
+    const txt=((await saisir(key==='annees'?'Nouvelle année':'Ajouter un choix'+(nom?' – '+nom:''),'',
+      key==='annees'?'Exemple : 2034':'Il sera sélectionné tout de suite et restera dans ce menu sur cet appareil.',
+      key==='annees'?'2034':'Votre texte',key==='annees'?'decimal':''))||'').trim();
+    let v=txt;
     if(key==='annees'&&!/^\d{4}$/.test(txt))v='';
     if(!v){if(txt)toast('Choix non valide');return;}
     if(key){PERSO[key]=PERSO[key]||[];if(!PERSO[key].includes(v)&&![...sl.options].some(o=>o.value===v||o.text===v)){PERSO[key].push(v);await sauverPerso();}}
@@ -462,8 +445,8 @@ function rendreAjoutables(root){(root||document).querySelectorAll('select[data-l
   if(sl.dataset.v)sl.value=sl.dataset.v;
   if(!sl.querySelector(`option[value="${AJOUT}"]`))sl.insertAdjacentHTML('beforeend',optAjout(key));});}
 async function retirerPerso(key,v){PERSO[key]=(PERSO[key]||[]).filter(x=>x!==v);if(!PERSO[key].length)delete PERSO[key];await sauverPerso();toast('« '+v+' » retiré du menu');}
-const NOMS_LISTES={types:'Types de toiture',revs:'Revêtements',prots:'Protections',elements:'Éléments (défauts)',gravites:'Gravités',humidites:'Humidité (sondage)',tva:'Taux de TVA',loc:'Localisations',metres:'Métrés ajoutés',reperes:'Repères du plan',annotations:'Textes d\'annotation photo',unites:'Unités',acces:'Accès à la toiture',natures:'Nature des travaux',etendues:'Étendue des travaux',annees:'Années'};
-function renderPerso(){const k=Object.keys(PERSO).filter(x=>(PERSO[x]||[]).length);
+const NOMS_LISTES={types:'Types de toiture',revs:'Revêtements',prots:'Protections',elements:'Éléments (défauts)',gravites:'Gravités',humidites:'Humidité (sondage)',loc:'Localisations',metres:'Métrés ajoutés',reperes:'Repères du plan',annotations:'Textes d\'annotation photo',unites:'Unités',acces:'Accès à la toiture',natures:'Nature des travaux',etendues:'Étendue des travaux',annees:'Années'};
+function renderPerso(){const k=Object.keys(PERSO).filter(x=>x!=='tva'&&(PERSO[x]||[]).length);
   $('persoListe').innerHTML=k.length?k.map(x=>`<p style="margin:8px 0 4px"><b>${esc(NOMS_LISTES[x]||(x.startsWith('des:')?'Désordres – '+x.slice(4):x))}</b></p>`+PERSO[x].map(v=>`<span class="chip">${esc(v)} <a href="#" onclick="retirerPerso(${esc(JSON.stringify(x))},${esc(JSON.stringify(v))});return false" style="color:#EE0000;text-decoration:none">✕</a></span>`).join(' ')).join(''):'<p class="muted">Aucun choix ajouté pour l\'instant. Dans n\'importe quel menu déroulant, choisissez « ➕ Ajouter un choix… ».</p>';}
 function chips(el,list,multi,onchange,cle){const c=$(el);c.innerHTML='';c.dataset.val='';const key=cle||LISTE[el]||(FIXES.has(el)?null:el);if(key&&key!=='__scen')list=LP(key,list);
   if(!BOUTONS.has(el)&&!multi){const sl=document.createElement('select');if(key)sl.dataset.liste=key;sl.innerHTML='<option value="">— Choisir —</option>'+list.map(v=>`<option>${esc(v)}</option>`).join('')+optAjout(FIXES.has(el)?null:key);
@@ -988,7 +971,7 @@ function renderMetres(p){const m=p.metres||{};const S=surfaceToiture(p.toiture),
     ['Forme du toit',g.toitPlat==null?null:(g.toitPlat?'Toiture plate':'Toiture en pente (à vérifier)')],['Évacuations repérées sur le plan',nbEPplan||null]];
   $('metresAuto').innerHTML='<p><b>Récupéré automatiquement</b> (IGN, cadastre et plan) :</p>'+lignes.map(([l,v])=>`<div class="leg">${v!=null?'✅':'❓'} ${l} : <b>${v!=null?esc(String(v)):'non identifié'}</b></div>`).join('')+
     (S==null?'<p class="alerte">Surface non identifiée : étalonnez le plan et dessinez la zone de toiture (⬜), ou saisissez-la ci-dessous.</p>':'<p class="muted">Contour issu de l\'emprise du bâtiment : vérifiez-le et corrigez la zone si un débord ou une autre toiture est inclus.</p>')+
-    (g.hauteur>8?'<p class="muted">Hauteur supérieure à 8 m : prévoir l\'accès et la sécurité collective dans l\'estimation.</p>':'');
+    (g.hauteur>8?'<p class="muted">Hauteur supérieure à 8 m : prévoir l\'accès et la sécurité collective dans les travaux.</p>':'');
   const def={nbEP:nbEPplan||''};
   const Sa=p.echelle?(()=>{const z=(mission.reperes||[]).filter(r=>r.planId===p.id&&r.type==='Z'&&!r.supprime);return z.length?Math.round(z.reduce((a,r)=>a+(r.surface||0),0)*10)/10:null;})():null;
   $('metresQ').innerHTML='<p><b>À compléter ou corriger</b> :</p>'+`<label>Surface de toiture (m²)${Sa!=null?' – laisser vide pour garder '+Sa.toLocaleString('fr-FR')+' m²':''}</label><input data-m="surfaceSaisie" inputmode="decimal" value="${m.surfaceSaisie??''}" placeholder="${Sa!=null?Sa.toLocaleString('fr-FR'):'à saisir'}">`+`<label>Périmètre (ml)</label><input data-m="perimetreSaisi" inputmode="decimal" value="${m.perimetreSaisi??''}" placeholder="${P!=null&&!m.perimetreSaisi?P.toLocaleString('fr-FR'):'à saisir'}">`+
@@ -1113,10 +1096,7 @@ async function enregAnnot(){const b=await get('blobs',annId);b.formes=formes;b.l
   if(formes.length){const blob=await new Promise(r=>$('annCanvas').toBlob(r,'image/jpeg',0.88));const aid=annId+'-annote';await put('blobs',{id:aid,blob,creeLe:now()});b.annote=aid;urls.delete(aid);}
   else delete b.annote;await put('blobs',b);await toucherMission();toast('Annotation enregistrée – original conservé');go(retourAnnot);}
 
-/* ================= Estimation financière des travaux ================= */
-const TYPES_RAP={technique:['🟢 Technique seul','Diagnostic, photos, anomalies, préconisations et priorités. Aucun montant dans le rapport.'],
- budget:['🟠 Avec estimation budgétaire','Estimation par intervention, quantités, budget par toiture et budget global du bâtiment.'],
- dqe:['🔵 Avec DQE détaillé','Désignation, unités, quantités, prix unitaires HT, montants HT et TTC, sous-totaux par toiture, récapitulatif et export Excel.']};
+/* ================= Travaux préconisés (sans aucun prix : le chiffrage se fait dans VERIP PILOTAGE) ================= */
 const UNITES=['m²','ml','m³','u','ens','Forfait'];
 const CATS=[['prioritaire','🔴 Travaux prioritaires'],['recommande','🟠 Travaux recommandés'],['preventif','🔵 Travaux préventifs']];
 const NATURES=['Définitive','Provisoire','Mesure conservatoire'];
@@ -1184,77 +1164,43 @@ const RISQUES={'Décollement':"un relevé décollé laisse l'eau passer derrièr
  'Pourriture / champignons':"la pourriture détruit le support bois et peut gagner la charpente"};
 function raisonAuto(it){const r=RISQUES[it.desordre]||"ce désordre compromet la durabilité de l'étanchéité";
   return `Désordre ${it.code||''} : ${(it.desordre||'').toLowerCase()} constaté(e) sur l'élément « ${it.element} »${it.localisation?' ('+it.localisation+')':''}${it.quantite?', sur environ '+it.quantite+' '+(it.unite||''):''}. Raison : ${r}.`;}
-const eur=n=>(n==null||isNaN(n))?'—':n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
 let prixLib=null;
 async function chargerPrix(){const m=(await get('meta','prix'))||{k:'prix',pu:{},ajouts:[]};prixLib=m;}
-function biblio(){const base=(window.CATALOGUE_PILOTAGE||[]).map(r=>({code:r[0],poste:r[1],sous:r[2],des:r[3],unite:r[4]==='m3'?'m³':r[4],pu:r[5]}));
-  return base.concat(prixLib.ajouts||[]).map(r=>Object.assign({},r,{pu:prixLib.pu[r.code]!=null?prixLib.pu[r.code]:r.pu,modifie:prixLib.pu[r.code]!=null}));}
-function E(){if(!mission.estim){const cl=(mission.client||'').toLowerCase();const tc=mission.typeClient||'';
-  mission.estim={type:'technique',tva:(/Syndic|Particulier/.test(tc)||(!tc&&/syndic|copro|particulier|m\.|mme/.test(cl)))?10:20,masquer:false,scenarios:[{id:'A',nom:'Scénario A'}],scen:'A',lignes:[],valide:null};}return mission.estim;}
-async function majEstim(invalider=true){const e=E();if(invalider&&e.valide){e.valide=null;toast('Estimation modifiée : nouvelle validation nécessaire');}await toucherMission();renderEstim();}
+function biblio(){const base=(window.CATALOGUE_PILOTAGE||[]).map(r=>({code:r[0],poste:r[1],sous:r[2],des:r[3],unite:r[4]==='m3'?'m³':r[4]}));
+  return base.concat(prixLib.ajouts||[]);}
+function E(){if(!mission.estim){mission.estim={type:'technique',scenarios:[{id:'A',nom:'Scénario A'}],scen:'A',lignes:[],valide:null};}return mission.estim;}
+async function majEstim(invalider=true){const e=E();if(invalider&&e.valide){e.valide=null;toast('Travaux modifiés : nouvelle validation nécessaire');}await toucherMission();renderEstim();}
 function toitures(){const t=[...new Set((mission.plans||[]).map(p=>p.toiture))];return t.length?t:['Toiture T01'];}
 function toitureDe(code){const r=(mission.reperes||[]).find(x=>x.id===code);if(!r)return null;const p=(mission.plans||[]).find(x=>x.id===r.planId);return p?p.toiture:null;}
-const total=l=>(l.pu==null||l.qte==null||l.qte==='')?0:Math.round(Number(l.qte)*Number(l.pu)*100)/100;
+const sansPrix=t=>String(t||'').replace(/ ?Prix à renseigner dans la bibliothèque de prix\./g,''); // ancienne mention dans les inspections déjà faites
 async function renderEstim(){if(!prixLib)await chargerPrix();menuBiblio();const e=E();
-  chips('eType',Object.values(TYPES_RAP).map(x=>x[0]),false,async v=>{e.type=Object.keys(TYPES_RAP).find(k=>TYPES_RAP[k][0]===v);await majEstim(false);});
-  selVal('eType',TYPES_RAP[e.type][0]);$('eTypeAide').textContent=TYPES_RAP[e.type][1];
-  const tech=e.type==='technique';document.body.classList.toggle('sans-argent',tech);
-  chips('eTva',['TVA 10 % (syndic, particulier)','TVA 20 % (marché privé ou public)'],false,async v=>{const n=parseFloat((v.match(/\d+(?:,\d+)?/)||['20'])[0].replace(',','.'));e.tva=n;await majEstim();});
-  selVal('eTva',e.tva===10?'TVA 10 % (syndic, particulier)':e.tva===20?'TVA 20 % (marché privé ou public)':'TVA '+String(e.tva).replace('.',',')+' %');
   const nomSc=x=>x.id+' – '+(x.nom.replace(/^Scénario [A-Z] ?–? ?/,'')||'Scénario '+x.id);
   chips('eScen',e.scenarios.map(nomSc),false,v=>{e.scen=v.split(' – ')[0];renderEstim();});selVal('eScen',nomSc(e.scenarios.find(x=>x.id===e.scen)));
-  chips('eMasq',['Afficher les montants au client','Masquer toute information financière'],false,async v=>{e.masquer=v.startsWith('Masquer');await majEstim(false);});
-  selVal('eMasq',e.masquer?'Masquer toute information financière':'Afficher les montants au client');
   const L=e.lignes.filter(l=>l.scen===e.scen);const T=toitures();const an=new Date().getFullYear();
   $('eLignesT').textContent='Préconisations du scénario '+e.scen+' ('+L.length+')';
   {const manq=[];toitures().forEach(t=>{const M=metresDe(t);if(surfaceToiture(t)==null)manq.push(t+' : surface');if(M.nbEP==null&&!(mission.reperes||[]).some(r=>r.type==='EP'&&toitureDe(r.id)===t))manq.push(t+' : nombre d\'EP');if(!M.acces)manq.push(t+' : accès');});
-   $('eTypeAide').insertAdjacentHTML('afterend','');const id='eManq';let el=$(id);if(!el){el=document.createElement('div');el.id=id;$('eLignes').before(el);}
-   el.innerHTML=manq.length?`<div class="warn"><b>Informations à compléter pour chiffrer :</b> ${manq.map(esc).join(' · ')}<br><button class="chip" style="margin-top:6px" onclick="go('plans')">📐 Compléter les métrés</button></div>`:'';}
+   const id='eManq';let el=$(id);if(!el){el=document.createElement('div');el.id=id;$('eLignes').before(el);}
+   el.innerHTML=manq.length?`<div class="warn"><b>Informations à compléter pour les quantités :</b> ${manq.map(esc).join(' · ')}<br><button class="chip" style="margin-top:6px" onclick="go('plans')">📐 Compléter les métrés</button></div>`:'';}
   $('eLignes').innerHTML=L.length?L.slice().sort((a,b)=>CATS.findIndex(c=>c[0]===a.cat)-CATS.findIndex(c=>c[0]===b.cat)).map(l=>`<div class="ligne cat-${l.cat}" data-id="${l.id}"><div class="des"><b>${esc(l.code||'Libre')}</b>${l.repere?' · repère <b>'+l.repere+'</b>':''} – ${esc(l.designation)}</div>
-    <div class="row"><div><label>Quantité</label><input data-k="qte" inputmode="decimal" value="${l.qte??''}">${optMetres(l)}</div><div><label>Unité</label><select data-k="unite" data-liste="unites" data-v="${esc(l.unite||'')}">${LP('unites',UNITES).map(u=>`<option${u===l.unite?' selected':''}>${u}</option>`).join('')}</select></div>
-    <div class="argent"><label>PU HT ${l.pu!==l.puLib&&l.puLib!=null?'<span class="alerte">(chantier)</span>':''}</label><input data-k="pu" inputmode="decimal" value="${l.pu??''}" ${l.pu==null?'style="border-color:#EE0000"':''}></div></div>
+    <div class="row"><div><label>Quantité</label><input data-k="qte" inputmode="decimal" value="${l.qte??''}">${optMetres(l)}</div><div><label>Unité</label><select data-k="unite" data-liste="unites" data-v="${esc(l.unite||'')}">${LP('unites',UNITES).map(u=>`<option${u===l.unite?' selected':''}>${u}</option>`).join('')}</select></div></div>
     <div class="row"><div><label>Toiture</label><select data-k="toiture">${T.map(t=>`<option${t===l.toiture?' selected':''}>${esc(t)}</option>`).join('')}</select></div>
-    <div><label>Année</label><select data-k="annee" data-liste="annees" data-v="${l.annee||''}">${LP('annees',[0,1,2,3,4,5].map(i=>String(an+i))).map(y=>`<option${y==l.annee?' selected':''}>${y}</option>`).join('')}</select></div>
-    <div class="argent"><label>Montant HT</label><div style="padding:8px 0;font-weight:700">${l.pu==null?'<span class="alerte">Prix à renseigner</span>':eur(total(l))}</div></div></div>
+    <div><label>Année</label><select data-k="annee" data-liste="annees" data-v="${l.annee||''}">${LP('annees',[0,1,2,3,4,5].map(i=>String(an+i))).map(y=>`<option${y==l.annee?' selected':''}>${y}</option>`).join('')}</select></div></div>
     <div class="row"><div><label>Catégorie</label><select data-k="cat">${CATS.map(c=>`<option value="${c[0]}"${c[0]===l.cat?' selected':''}>${c[1]}</option>`).join('')}</select></div>
     <div><label>Nature</label><select data-k="nature" data-liste="natures" data-v="${esc(l.nature||'')}">${LP('natures',NATURES).map(n=>`<option${n===l.nature?' selected':''}>${n}</option>`).join('')}</select></div>
     <div><label>Étendue</label><select data-k="etendue" data-liste="etendues" data-v="${esc(l.etendue||'')}">${LP('etendues',['Partielle','Complète']).map(n=>`<option${n===l.etendue?' selected':''}>${n}</option>`).join('')}</select></div></div>
-    <label>Raison technique (figurera dans le rapport)</label><textarea data-k="raison" style="min-height:70px;font-size:15px">${esc(l.raison||'')}</textarea>
+    <label>Raison technique (figurera dans le rapport)</label><textarea data-k="raison" style="min-height:70px;font-size:15px">${esc(sansPrix(l.raison))}</textarea>
     <button class="chip" onclick="supprLigne('${l.id}')">🗑 Retirer</button></div>`).join(''):'<p class="muted">Aucune préconisation. Touchez « Proposer les préconisations depuis les désordres » : l\'application les prépare pour vous.</p>';rendreAjoutables($('eLignes'));
   // synthèse
-  if(tech){const parT2={};L.forEach(l=>{(parT2[l.toiture]=parT2[l.toiture]||[]).push(l);});
+  const parT2={};L.forEach(l=>{(parT2[l.toiture]=parT2[l.toiture]||[]).push(l);});
     $('eSynthT').textContent='Synthèse des interventions par toiture';
     $('eSynth').innerHTML=Object.keys(parT2).length?Object.entries(parT2).map(([t,ls])=>`<p><b>${esc(mission.plans&&mission.plans.find(p=>p.toiture===t)?mission.plans.find(p=>p.toiture===t).batiment+' – ':'')}${esc(t)}</b></p>`+
       CATS.map(c=>{const x=ls.filter(l=>l.cat===c[0]);return x.length?`<div class="leg">${c[1]} : ${x.length} intervention(s) – ${x.map(l=>esc(l.repere||l.code||'')).filter(Boolean).join(', ')}</div>`:'';}).join('')).join(''):'<p class="muted">Aucune préconisation.</p>';
     const parA={};L.forEach(l=>{(parA[l.annee]=parA[l.annee]||[]).push(l);});
     $('ePluri').innerHTML=Object.keys(parA).length?'<table class="fin"><tr><th>Année</th><th>Interventions</th></tr>'+Object.keys(parA).sort().map(a=>`<tr><td>${a}</td><td>${parA[a].map(l=>CATS.find(c=>c[0]===l.cat)[1].slice(0,2)+' '+esc(l.repere||l.code||'')+' '+esc(l.designation.slice(0,50))).join('<br>')}</td></tr>`).join('')+'</table>':'<p class="muted">Aucune préconisation.</p>';
     $('eComp').innerHTML='<table class="fin"><tr><th>Scénario</th><th class="n">Interventions</th></tr>'+e.scenarios.map(sc=>`<tr${sc.id===e.scen?' class="st"':''}><td>${sc.id} – ${esc(sc.nom)}</td><td class="n">${e.lignes.filter(l=>l.scen===sc.id).length}</td></tr>`).join('')+'</table>';
-    $('eValid').innerHTML=e.valide?`<div class="ok">✅ Préconisations validées par ${esc(e.valide.par)} le ${new Date(e.valide.le).toLocaleString('fr-FR')}.</div>`:`<h2>Validation obligatoire avant publication</h2><button class="big vert" onclick="validerEstim()"><span class="ic">✅</span>JE VALIDE CES PRÉCONISATIONS</button>`;
-    renderBiblio();return;}
-  const parT={};L.forEach(l=>{(parT[l.toiture]=parT[l.toiture]||[]).push(l);});let ht=0;let h='';
-  if(e.type==='dqe'){h='<table class="fin"><tr><th>Désignation</th><th>U</th><th class="n">Qté</th><th class="n">PU HT</th><th class="n">Montant HT</th></tr>';
-    for(const [t,ls] of Object.entries(parT)){h+=`<tr><td colspan="5"><b>${esc(t)}</b></td></tr>`;let st=0;ls.forEach(l=>{st+=total(l);h+=`<tr><td>${esc(l.code||'')} ${esc(l.designation)}</td><td>${l.unite}</td><td class="n">${l.qte??''}</td><td class="n">${eur(l.pu)}</td><td class="n">${eur(total(l))}</td></tr>`;});
-      h+=`<tr class="st"><td colspan="4">Sous-total ${esc(t)}</td><td class="n">${eur(st)}</td></tr>`;ht+=st;}}
-  else{h='<table class="fin"><tr><th>Intervention</th><th class="n">Quantité</th><th class="n">Budget HT</th></tr>';
-    for(const [t,ls] of Object.entries(parT)){h+=`<tr><td colspan="3"><b>${esc(t)}</b></td></tr>`;const parI={};ls.forEach(l=>{const k=l.repere||l.code||l.designation;(parI[k]=parI[k]||[]).push(l);});let st=0;
-      for(const [k,li] of Object.entries(parI)){const m=li.reduce((a,l)=>a+total(l),0);st+=m;h+=`<tr><td>${esc(k)} – ${esc(li[0].designation.slice(0,70))}</td><td class="n">${li[0].qte??''} ${li[0].unite}</td><td class="n">${eur(m)}</td></tr>`;}
-      h+=`<tr class="st"><td colspan="2">Budget estimatif ${esc(t)}</td><td class="n">${eur(st)}</td></tr>`;ht+=st;}}
-  const tva=Math.round(ht*e.tva)/100;const cs=e.type==='dqe'?4:2;
-  h+=`<tr class="tot"><td colspan="${cs}">Total HT${e.type==='budget'?' – budget global du bâtiment':''}</td><td class="n">${eur(ht)}</td></tr><tr><td colspan="${cs}">TVA ${e.tva} %</td><td class="n">${eur(tva)}</td></tr><tr class="tot"><td colspan="${cs}">Total TTC</td><td class="n">${eur(ht+tva)}</td></tr></table>`;
-  const manq=L.filter(l=>l.pu==null).length;if(manq)h='<p class="alerte">'+manq+' poste(s) sans prix : le total est incomplet.</p>'+h;
-  $('eSynthT').textContent=e.type==='dqe'?'DQE – récapitulatif financier':'Estimation budgétaire';$('eSynth').innerHTML=h;
-  // comparaison des scénarios
-  $('eComp').innerHTML='<table class="fin"><tr><th>Scénario</th><th class="n">Postes</th><th class="n">Total HT</th><th class="n">Total TTC</th></tr>'+e.scenarios.map(sc=>{const ls=e.lignes.filter(l=>l.scen===sc.id);const m=ls.reduce((a,l)=>a+total(l),0);
-    return `<tr${sc.id===e.scen?' class="st"':''}><td>${sc.id} – ${esc(sc.nom)}</td><td class="n">${ls.length}</td><td class="n">${eur(m)}</td><td class="n">${eur(m*(1+e.tva/100))}</td></tr>`;}).join('')+'</table>';
-  // pluriannuel
-  const parA={};L.forEach(l=>{parA[l.annee]=(parA[l.annee]||0)+total(l);});let cum=0;
-  $('ePluri').innerHTML=Object.keys(parA).length?'<table class="fin"><tr><th>Année</th><th class="n">Budget HT</th><th class="n">Budget TTC</th><th class="n">Cumul TTC</th></tr>'+Object.keys(parA).sort().map(a=>{const t=parA[a]*(1+e.tva/100);cum+=t;return `<tr><td>${a}</td><td class="n">${eur(parA[a])}</td><td class="n">${eur(t)}</td><td class="n">${eur(cum)}</td></tr>`;}).join('')+'</table><p class="muted">Choisissez l\'année de chaque poste pour étaler les travaux.</p>':'<p class="muted">Aucun poste.</p>';
-  // validation
-  $('eValid').innerHTML=e.valide?`<div class="ok">✅ Estimation validée par ${esc(e.valide.par)} le ${new Date(e.valide.le).toLocaleString('fr-FR')}. Toute modification annule cette validation.</div>`:
-    `<h2>Validation obligatoire avant publication</h2><p class="muted">Les préconisations et les montants n'apparaîtront dans le rapport et l'export qu'après votre validation.</p><button class="big vert" onclick="validerEstim()"><span class="ic">✅</span>JE VALIDE PRÉCONISATIONS ET ESTIMATIONS</button>`;
-  renderBiblio();}
+    $('eValid').innerHTML=e.valide?`<div class="ok">✅ Préconisations validées par ${esc(e.valide.par)} le ${new Date(e.valide.le).toLocaleString('fr-FR')}.</div>`:`<h2>Validation obligatoire avant publication</h2><button class="big vert" onclick="validerEstim()"><span class="ic">✅</span>JE VALIDE CES PRÉCONISATIONS</button>`;}
 $('s-estim').addEventListener('change',async ev=>{const c=ev.target.closest('.ligne');if(!c||!ev.target.dataset.k)return;const l=E().lignes.find(x=>x.id===c.dataset.id);const k=ev.target.dataset.k;
-  let v=ev.target.value;if(k==='raison'){l.raison=v;await majEstim();return;}if(k==='qteMetre'){if(v!==''){l.qte=Number(v);await majEstim();}return;}if(k==='qte'||k==='pu')v=v===''?null:Number(String(v).replace(',','.'));if(k==='annee')v=Number(v);l[k]=v;await majEstim();});
+  let v=ev.target.value;if(k==='raison'){l.raison=v;await majEstim();return;}if(k==='qteMetre'){if(v!==''){l.qte=Number(v);await majEstim();}return;}if(k==='qte')v=v===''?null:Number(String(v).replace(',','.'));if(k==='annee')v=Number(v);l[k]=v;await majEstim();});
 function nouvelleLigne(o){const e=E();return Object.assign({id:uid('LG'),scen:e.scen,annee:new Date().getFullYear(),toiture:toitures()[0],cat:'recommande',nature:'Définitive',etendue:'Partielle',raison:''},o);}
 const PROT_LIGNES={'Gravillons':[['P04.1.01',"la protection en gravillons doit être déplacée pour accéder à l'étanchéité"],['P04.2.07',"la protection en gravillons doit être remise en place pour protéger l'étanchéité des UV et du vent"]],
  'Dalles sur plots':[['P03.1.01',"les dalles sur plots doivent être déposées pour accéder à l'étanchéité"],['P03.2.07',"les dalles doivent être reposées après travaux"]],
@@ -1298,24 +1244,24 @@ async function scenariosAuto(){const e=E();const prot=mission.protection||'';con
   for(const t of toitures()){const S=surfaceToiture(t),P=perimetreToiture(t);
     for(const code of (cle==='rev'?rv:REFECTION[cle])){const x=biblio().find(y=>y.code===code);if(!x)continue;const M=metresDe(t);const nbEP=(mission.reperes||[]).filter(r=>r.type==='EP'&&!r.supprime&&toitureDe(r.id)===t).length||M.nbEP||0;
       const q=/trop plein/i.test(x.des)?(M.nbTP||null):/évacuation/i.test(x.des)&&x.unite==='u'?(nbEP||null):/gravillons|dalles/i.test(x.des)&&x.unite==='m²'?(M.protectionSurf||S):x.unite==='m²'?S:x.unite==='ml'?P:x.unite==='ens'?1:null;
-      e.lignes.push(Object.assign(nouvelleLigne({code,designation:x.des,unite:x.unite,qte:q,pu:x.pu,puLib:x.pu,toiture:t,cat:'recommande',nature:'Définitive',etendue:'Complète',
-        raison:`Réfection complète adaptée au revêtement « ${mission.revetement||'non précisé'} » sous protection « ${prot} » : elle traite durablement l'ensemble des désordres relevés au lieu de réparations successives.`+(q==null&&x.unite!=='u'?' Quantité à mesurer (étalonnez le plan et dessinez la zone de toiture).':'')+(x.pu==null?' Prix à renseigner dans la bibliothèque de prix.':'')}),{scen:b.id}));}}
+      e.lignes.push(Object.assign(nouvelleLigne({code,designation:x.des,unite:x.unite,qte:q,toiture:t,cat:'recommande',nature:'Définitive',etendue:'Complète',
+        raison:`Réfection complète adaptée au revêtement « ${mission.revetement||'non précisé'} » sous protection « ${prot} » : elle traite durablement l'ensemble des désordres relevés au lieu de réparations successives.`+(q==null&&x.unite!=='u'?' Quantité à mesurer (étalonnez le plan et dessinez la zone de toiture).':'')}),{scen:b.id}));}}
   e.scen=b.id;await majEstim();toast('Scénario '+b.id+' créé : comparez-le au scénario A.');}
 $('eRech').addEventListener('input',()=>{const q=$('eRech').value.trim().toLowerCase();if(q.length<2){$('eRes').innerHTML='';return;}
   const r=biblio().filter(x=>(x.code+' '+x.des+' '+x.poste+' '+x.sous).toLowerCase().includes(q)).slice(0,12);
-  $('eRes').innerHTML=r.map(x=>`<div class="item" onclick="ajoutLigne('${x.code}')"><div class="t"><b>${x.code}</b> · ${esc(x.poste)}<br>${esc(x.des)}<br><span class="muted">${x.unite} · ${eur(x.pu)}</span></div></div>`).join('')||'<p class="muted">Aucun résultat.</p>';});
-async function ajoutLigne(code,extra){const x=biblio().find(b=>b.code===code);E().lignes.push(nouvelleLigne(Object.assign({code,designation:x.des,unite:x.unite,qte:null,pu:x.pu,puLib:x.pu},extra||{})));
+  $('eRes').innerHTML=r.map(x=>`<div class="item" onclick="ajoutLigne('${x.code}')"><div class="t"><b>${x.code}</b> · ${esc(x.poste)}<br>${esc(x.des)}<br><span class="muted">${x.unite}</span></div></div>`).join('')||'<p class="muted">Aucun résultat.</p>';});
+async function ajoutLigne(code,extra){const x=biblio().find(b=>b.code===code);E().lignes.push(nouvelleLigne(Object.assign({code,designation:x.des,unite:x.unite,qte:null},extra||{})));
   $('eRech').value='';$('eRes').innerHTML='';await majEstim();toast('Poste '+code+' ajouté');}
-async function ligneLibre(){const r=await fenetre('Poste libre (hors bibliothèque)',[{label:'Désignation',zone:true,ph:'Décrivez la prestation'},{label:'Unité',val:'u',ph:'m², ml, u, ens…'},{label:'Prix unitaire HT (€)',mode:'decimal',ph:'Laisser vide : à renseigner'}],'Ajouter');if(!r||!r[0])return;
-  const pu=r[2]?Number(r[2].replace(',','.').replace(/[^\d.]/g,'')):null;E().lignes.push(nouvelleLigne({code:'',designation:r[0],unite:r[1]||'u',qte:null,pu:isNaN(pu)?null:pu,puLib:null}));await majEstim();toast('Poste ajouté');}
+async function ligneLibre(){const r=await fenetre('Poste libre (hors bibliothèque)',[{label:'Désignation',zone:true,ph:'Décrivez la prestation'},{label:'Unité',val:'u',ph:'m², ml, u, ens…'}],'Ajouter');if(!r||!r[0])return;
+  E().lignes.push(nouvelleLigne({code:'',designation:r[0],unite:r[1]||'u',qte:null}));await majEstim();toast('Poste ajouté');}
 /* Bibliothèque des prestations en menu déroulant, avec ajout de prestations personnelles */
 function menuBiblio(){const sl=$('eBib');if(!sl||!prixLib)return;const l=biblio(),g={};l.forEach(x=>{const k=x.code.startsWith('PX.')?'⭐ Mes prestations ajoutées':(x.poste||'Autres');(g[k]=g[k]||[]).push(x);});
   const ordre=Object.keys(g).sort((a,b)=>a.startsWith('⭐')?-1:b.startsWith('⭐')?1:0);
   sl.innerHTML='<option value="">▾ Choisir une prestation dans la bibliothèque…</option>'+ordre.map(k=>`<optgroup label="${esc(k)}">${g[k].map(x=>`<option value="${esc(x.code)}">${esc(x.code)} – ${esc(x.des.length>90?x.des.slice(0,88)+'…':x.des)} (${esc(x.unite)})</option>`).join('')}</optgroup>`).join('')+
     '<option value="__presta">➕ Ajouter une nouvelle prestation à la bibliothèque…</option>'+((prixLib.ajouts||[]).length?'<option value="__prestaSuppr">🗑 Retirer une prestation ajoutée…</option>':'');}
-async function nouvellePresta(){const r=await fenetre('Nouvelle prestation',[{label:'Désignation',zone:true,ph:'Ex. Remplacement d’un lanterneau d’éclairement'},{label:'Rubrique',val:'Mes prestations',ph:'Ex. Ouvrages annexes'},{label:'Unité',val:'u',ph:'m², ml, u, ens…'},{label:'Prix unitaire HT (€)',mode:'decimal',ph:'Laisser vide : à renseigner',aide:'Elle s’ajoute à la préconisation et reste dans la bibliothèque pour les prochaines inspections.'}],'Ajouter');
+async function nouvellePresta(){const r=await fenetre('Nouvelle prestation',[{label:'Désignation',zone:true,ph:'Ex. Remplacement d’un lanterneau d’éclairement'},{label:'Rubrique',val:'Mes prestations',ph:'Ex. Ouvrages annexes'},{label:'Unité',val:'u',ph:'m², ml, u, ens…',aide:'Elle s’ajoute à la préconisation et reste dans la bibliothèque pour les prochaines inspections.'}],'Ajouter');
   if(!r||!r[0])return;prixLib.ajouts=prixLib.ajouts||[];let n=prixLib.ajouts.length+1,code;do{code='PX.'+String(n++).padStart(2,'0');}while(biblio().some(x=>x.code===code));
-  const pu=r[3]?Number(r[3].replace(',','.').replace(/[^\d.]/g,'')):null;prixLib.ajouts.push({code,poste:r[1]||'Mes prestations',sous:'',des:r[0],unite:r[2]||'u',pu:isNaN(pu)?null:pu});
+  prixLib.ajouts.push({code,poste:r[1]||'Mes prestations',sous:'',des:r[0],unite:r[2]||'u'});
   await put('meta',prixLib);noterJournal();await ajoutLigne(code);menuBiblio();}
 async function retirerPresta(){const a=prixLib.ajouts||[];if(!a.length)return;const k=await fenetre('Retirer une prestation ajoutée',[{aide:'Touchez la prestation à retirer de la bibliothèque. Les préconisations déjà saisies ne changent pas.',liste:a.map(x=>x.code+' – '+x.des)}],false);
   if(k==null||!a[k])return;const x=a.splice(k,1)[0];await put('meta',prixLib);noterJournal();menuBiblio();toast('« '+x.des+' » retiré de la bibliothèque');}
@@ -1344,77 +1290,32 @@ async function proposerLignes(){const e=E();const its=(await itemsOf(mission.id)
     const m=(PREFIXE_REV[cleRev(mission.revetement)]?CORRESP_SYN:[]).concat(CORRESP).find(c=>c[0].test(it.element||'')&&c[1].test(it.desordre||''));const t=toitureDe(it.code)||toitures()[0];touchees.add(t);
     const g=it.gravite||'À surveiller';const cat=g==='Urgent'?'prioritaire':g==='Mineur'?'preventif':'prioritaire';const annee=g==='Urgent'?an:g==='Mineur'?an+2:an+1;
     const base={repere:it.code,toiture:t,cat,annee,etendue:'Partielle',nature:'Définitive',raison:raisonAuto(it)};
-    if(g==='Urgent'){e.lignes.push(nouvelleLigne(Object.assign({},base,{code:'',designation:'Mesure conservatoire immédiate : mise hors d\'eau provisoire (colmatage ou bâchage) au droit du désordre '+it.code,unite:'Forfait',qte:1,pu:null,puLib:null,nature:'Mesure conservatoire',
+    if(g==='Urgent'){e.lignes.push(nouvelleLigne(Object.assign({},base,{code:'',designation:'Mesure conservatoire immédiate : mise hors d\'eau provisoire (colmatage ou bâchage) au droit du désordre '+it.code,unite:'Forfait',qte:1,nature:'Mesure conservatoire',
       raison:raisonAuto(it)+' Le risque est immédiat : une mise hors d\'eau provisoire est nécessaire en attendant la réparation définitive.'})));n++;}
-    if(m)for(const code of m[2].map(c=>codeRev(c,it))){const x=biblio().find(b=>b.code===code);if(x){e.lignes.push(nouvelleLigne(Object.assign({},base,{code,designation:x.des,unite:x.unite,qte:x.unite==='u'?(q||1):q,pu:x.pu,puLib:x.pu},x.pu==null?{raison:base.raison+' Prix à renseigner dans la bibliothèque de prix.'}:{})));n++;}}
-    else{e.lignes.push(nouvelleLigne(Object.assign({},base,{code:'',designation:(it.preconisation||('Traitement : '+it.desordre)).replace(/ sont préconisés?\.?$/,''),unite:it.unite||'u',qte:q,pu:null,puLib:null})));n++;}}
+    if(m)for(const code of m[2].map(c=>codeRev(c,it))){const x=biblio().find(b=>b.code===code);if(x){e.lignes.push(nouvelleLigne(Object.assign({},base,{code,designation:x.des,unite:x.unite,qte:x.unite==='u'?(q||1):q})));n++;}}
+    else{e.lignes.push(nouvelleLigne(Object.assign({},base,{code:'',designation:(it.preconisation||('Traitement : '+it.desordre)).replace(/ sont préconisés?\.?$/,''),unite:it.unite||'u',qte:q})));n++;}}
   const prot=Object.keys(PROT_LIGNES).find(k=>(mission.protection||'').includes(k));
   if(prot)for(const t of touchees){for(const [code,why] of PROT_LIGNES[prot]){if(e.lignes.some(l=>l.scen===e.scen&&l.toiture===t&&l.code===code))continue;const x=biblio().find(b=>b.code===code);
-    e.lignes.push(nouvelleLigne({code,designation:x.des,unite:x.unite,qte:null,pu:x.pu,puLib:x.pu,toiture:t,cat:'prioritaire',annee:an,raison:'Intervention compatible avec la protection en place : '+why+'. Quantité = surface d\'intervention.'}));n++;}}
+    e.lignes.push(nouvelleLigne({code,designation:x.des,unite:x.unite,qte:null,toiture:t,cat:'prioritaire',annee:an,raison:'Intervention compatible avec la protection en place : '+why+'. Quantité = surface d\'intervention.'}));n++;}}
   for(const t of toitures()){const M=metresDe(t),P=perimetreToiture(t),pl=(mission.plans||[]).find(x=>x.toiture===t),g=(pl&&pl.ign)||{};
-    if(touchees.has(t)&&!e.lignes.some(l=>l.scen===e.scen&&l.toiture===t&&l.code==='P01.01')){const x=biblio().find(b=>b.code==='P01.01');e.lignes.push(nouvelleLigne({code:'P01.01',designation:x.des,unite:x.unite,qte:1,pu:x.pu,puLib:x.pu,toiture:t,cat:'prioritaire',annee:an,raison:'Installation de chantier et protections nécessaires à toute intervention.'}));n++;}
+    if(touchees.has(t)&&!e.lignes.some(l=>l.scen===e.scen&&l.toiture===t&&l.code==='P01.01')){const x=biblio().find(b=>b.code==='P01.01');e.lignes.push(nouvelleLigne({code:'P01.01',designation:x.des,unite:x.unite,qte:1,toiture:t,cat:'prioritaire',annee:an,raison:'Installation de chantier et protections nécessaires à toute intervention.'}));n++;}
     if(touchees.has(t)&&(g.hauteur>3||/Nacelle|Échafaudage/.test(M.acces||''))&&!e.lignes.some(l=>l.scen===e.scen&&l.toiture===t&&l.code==='P01.02')){const x=biblio().find(b=>b.code==='P01.02');
-      e.lignes.push(nouvelleLigne({code:'P01.02',designation:x.des,unite:x.unite,qte:P,pu:x.pu,puLib:x.pu,toiture:t,cat:'prioritaire',annee:an,raison:`Travail en hauteur (bâtiment de ${g.hauteur??'?'} m) : protection collective obligatoire en périphérie de la toiture${P?' sur '+P+' ml':''}.`}));n++;}
+      e.lignes.push(nouvelleLigne({code:'P01.02',designation:x.des,unite:x.unite,qte:P,toiture:t,cat:'prioritaire',annee:an,raison:`Travail en hauteur (bâtiment de ${g.hauteur??'?'} m) : protection collective obligatoire en périphérie de la toiture${P?' sur '+P+' ml':''}.`}));n++;}
     if(touchees.has(t)&&/Nacelle|Échafaudage/.test(M.acces||'')&&!e.lignes.some(l=>l.scen===e.scen&&l.toiture===t&&/Accès/.test(l.designation))){
-      e.lignes.push(nouvelleLigne({code:'',designation:'Accès à la toiture : '+M.acces.toLowerCase()+' (location et mise en place)',unite:'Forfait',qte:1,pu:null,puLib:null,toiture:t,cat:'prioritaire',annee:an,raison:'Toiture sans accès permanent : un moyen d\'accès sécurisé est indispensable.'}));n++;}}
+      e.lignes.push(nouvelleLigne({code:'',designation:'Accès à la toiture : '+M.acces.toLowerCase()+' (location et mise en place)',unite:'Forfait',qte:1,toiture:t,cat:'prioritaire',annee:an,raison:'Toiture sans accès permanent : un moyen d\'accès sécurisé est indispensable.'}));n++;}}
   for(const t of toitures())if(!e.lignes.some(l=>l.scen===e.scen&&l.toiture===t&&l.cat==='preventif'&&/Entretien annuel/.test(l.designation))){
-    e.lignes.push(nouvelleLigne({code:'',designation:'Entretien annuel : nettoyage des évacuations et des chéneaux, enlèvement de la végétation, contrôle visuel des relevés et des points singuliers',unite:'Forfait',qte:1,pu:null,puLib:null,toiture:t,cat:'preventif',annee:an+1,
+    e.lignes.push(nouvelleLigne({code:'',designation:'Entretien annuel : nettoyage des évacuations et des chéneaux, enlèvement de la végétation, contrôle visuel des relevés et des points singuliers',unite:'Forfait',qte:1,toiture:t,cat:'preventif',annee:an+1,
       raison:"Un entretien annuel prolonge la durée de vie de l'étanchéité et permet de détecter les désordres avant qu'ils ne provoquent des infiltrations."}));n++;}
-  (mission.reperes||[]).filter(r=>r.type==='TR'&&!r.supprime&&!e.lignes.some(l=>l.scen===e.scen&&l.repere===r.id)).forEach(r=>{e.lignes.push(nouvelleLigne({code:'',designation:r.label||'Travaux préconisés',unite:'Forfait',qte:1,pu:null,puLib:null,repere:r.id,toiture:toitureDe(r.id)||toitures()[0]}));n++;});
-  await majEstim();toast(n?n+' poste(s) proposés : vérifiez quantités et prix.':'Aucun nouveau désordre à chiffrer.');}
+  (mission.reperes||[]).filter(r=>r.type==='TR'&&!r.supprime&&!e.lignes.some(l=>l.scen===e.scen&&l.repere===r.id)).forEach(r=>{e.lignes.push(nouvelleLigne({code:'',designation:r.label||'Travaux préconisés',unite:'Forfait',qte:1,repere:r.id,toiture:toitureDe(r.id)||toitures()[0]}));n++;});
+  await majEstim();toast(n?n+' poste(s) proposés : vérifiez les quantités.':'Aucun nouveau désordre à traiter.');}
 async function ajoutScenario(){const e=E();const id=String.fromCharCode(65+e.scenarios.length);const nom0=await saisir('Nouveau scénario '+id,'Scénario '+id+' – Réfection complète');if(nom0===null)return;const nom=nom0||('Scénario '+id);
   e.scenarios.push({id,nom});e.scen=id;await majEstim();}
 async function renommerScenario(){const e=E();const sc=e.scenarios.find(x=>x.id===e.scen);const n=await saisir('Renommer le scénario',sc.nom);if(n){sc.nom=n;await majEstim(false);}}
 async function dupliquerScenario(){const e=E();const src=e.scen;await ajoutScenario();e.lignes.filter(l=>l.scen===src).forEach(l=>e.lignes.push(Object.assign({},l,{id:uid('LG'),scen:e.scen})));await majEstim();}
 async function validerEstim(){const e=E();const L=e.lignes;if(!L.length){toast('Aucun poste à valider.');return;}
-  const manq=L.filter(l=>l.pu==null||l.qte==null).length;if(manq&&!confirm(manq+' poste(s) sans quantité ou sans prix. Valider quand même ?'))return;
-  if(!confirm('Je confirme avoir vérifié les quantités et les prix. Ces montants restent indicatifs et ne constituent pas un devis.'))return;
-  e.valide={par:'Rachid BELLIL',le:now()};await majEstim(false);toast('Estimation validée');}
-function renderBiblio(){const q=($('bRech').value||'').trim().toLowerCase();if(q.length<2){$('bRes').innerHTML='<p class="muted">'+biblio().length+' prix. Tapez au moins 2 lettres.</p>';return;}
-  $('bRes').innerHTML=biblio().filter(x=>(x.code+' '+x.des+' '+x.poste).toLowerCase().includes(q)).slice(0,15).map(x=>`<div class="ligne"><div class="des"><b>${x.code}</b> – ${esc(x.des)}</div>
-   <div class="row"><div><label>Unité</label><div>${x.unite}</div></div><div><label>PU HT ${x.modifie?'<span class="alerte">(modifié)</span>':''}</label><input inputmode="decimal" value="${x.pu??''}" onchange="majPrix('${x.code}',this.value)"></div></div></div>`).join('');}
-$('bRech').addEventListener('input',renderBiblio);
-async function majPrix(code,v){prixLib.pu[code]=v===''?null:Number(String(v).replace(',','.'));await put('meta',prixLib);marqueSauve();toast('Prix '+code+' mis à jour dans la bibliothèque');}
-
-/* ---- Export Excel (.xlsx) avec formules ---- */
-const xe=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function col(i){let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26);}return s;}
-function feuille(rows,larg){let x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>'+
-  larg.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+'</cols><sheetData>';
-  rows.forEach((r,ri)=>{x+=`<row r="${ri+1}">`;r.forEach((c,ci)=>{if(c==null||c==='')return;const ref=col(ci)+(ri+1);const o=typeof c==='object'?c:{v:c};const st=o.s?` s="${o.s}"`:'';
-    if(o.f)x+=`<c r="${ref}"${st}><f>${xe(o.f)}</f></c>`;else if(typeof o.v==='number')x+=`<c r="${ref}"${st}><v>${o.v}</v></c>`;else x+=`<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xe(o.v)}</t></is></c>`;});x+='</row>';});
-  return x+'</sheetData></worksheet>';}
-async function exportExcel(){const e=E();if(!e.valide){toast('Validez d\'abord l\'estimation.');return;}
-  const L=e.lignes.filter(l=>l.scen===e.scen);const sc=e.scenarios.find(x=>x.id===e.scen);const B=1,EU=2,BEU=3,W=4;
-  const r=[[{v:'VERIP ETANCHEITE – '+(e.type==='dqe'?'Détail quantitatif estimatif':'Estimation budgétaire'),s:B}],[{v:'Rapport '+numDe(mission)+' – '+mission.site+' – '+sc.id+' – '+sc.nom}],
-    [{v:'ESTIMATION INDICATIVE – NE CONSTITUE PAS UN DEVIS CONTRACTUEL',s:W}],[{v:'Taux de TVA',s:B},{v:e.tva/100,s:5}],[],
-    ['Code','Repère','Désignation','Unité','Quantité','PU HT','Montant HT'].map(v=>({v,s:B}))];
-  const sousTot=[];const parT={};L.forEach(l=>{(parT[l.toiture]=parT[l.toiture]||[]).push(l);});
-  for(const [t,ls] of Object.entries(parT)){r.push([{v:t,s:B}]);const d=r.length+1;
-    ls.forEach(l=>{const n=r.length+1;r.push([l.code||'',l.repere||'',l.designation,l.unite,l.qte??'',l.pu==null?'':{v:l.pu,s:EU},{f:`IF(OR(E${n}="",F${n}=""),0,ROUND(E${n}*F${n},2))`,s:EU}]);});
-    const n=r.length+1;r.push(['','',{v:'Sous-total '+t,s:B},'','','',{f:`SUM(G${d}:G${n-1})`,s:BEU}]);sousTot.push('G'+n);}
-  r.push([]);const h=r.length+1;r.push(['','',{v:'TOTAL HT',s:B},'','','',{f:sousTot.length?sousTot.join('+'):'0',s:BEU}]);
-  r.push(['','',{v:'TVA',s:B},'','','',{f:`ROUND(G${h}*B4,2)`,s:BEU}]);r.push(['','',{v:'TOTAL TTC',s:B},'','','',{f:`G${h}+G${h+1}`,s:BEU}]);
-  r.push([]);r.push([{v:'Validé par '+e.valide.par+' le '+new Date(e.valide.le).toLocaleDateString('fr-FR')}]);
-  const an=[...new Set(L.map(l=>l.annee))].sort();const p=[[{v:'Programme pluriannuel – '+sc.nom,s:B}],[{v:'ESTIMATION INDICATIVE – NE CONSTITUE PAS UN DEVIS CONTRACTUEL',s:W}],[],['Année','Budget HT','Budget TTC'].map(v=>({v,s:B}))];
-  an.forEach(a=>{const n=p.length+1;p.push([String(a),{f:`SUMIFS(DQE!G:G,DQE!H:H,${a})`,s:EU},{f:`ROUND(B${n}*(1+DQE!B4),2)`,s:EU}]);});
-  // colonne H cachée-utile : année de chaque ligne du DQE
-  let i=6;for(const [t,ls] of Object.entries(parT)){i++;ls.forEach(l=>{i++;r[i-1][7]=l.annee;r[i-1][8]=CATS.find(c=>c[0]===l.cat)[1].slice(3);r[i-1][9]=l.nature;});i++;}
-  r[5][7]={v:'Année',s:B};r[5][8]={v:'Catégorie',s:B};r[5][9]={v:'Nature',s:B};
-  const c=[[{v:'Comparaison des scénarios',s:B}],[{v:'ESTIMATION INDICATIVE – NE CONSTITUE PAS UN DEVIS CONTRACTUEL',s:W}],[],['Scénario','Postes','Total HT','Total TTC'].map(v=>({v,s:B}))];
-  e.scenarios.forEach(x=>{const ls=e.lignes.filter(l=>l.scen===x.id);const m=Math.round(ls.reduce((a,l)=>a+total(l),0)*100)/100;const n=c.length+1;c.push([x.id+' – '+x.nom,ls.length,{v:m,s:EU},{f:`ROUND(C${n}*(1+DQE!B4),2)`,s:EU}]);});
-  const z=new JSZip();
-  z.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+[1,2,3].map(n=>`<Override PartName="/xl/worksheets/sheet${n}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')+'<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>');
-  z.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
-  z.file('xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="DQE" sheetId="1" r:id="rId1"/><sheet name="Pluriannuel" sheetId="2" r:id="rId2"/><sheet name="Scenarios" sheetId="3" r:id="rId3"/></sheets><calcPr fullCalcOnLoad="1"/></workbook>');
-  z.file('xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+[1,2,3].map(n=>`<Relationship Id="rId${n}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${n}.xml"/>`).join('')+'<Relationship Id="rId9" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
-  z.file('xl/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0.00\\ &quot;€&quot;"/><numFmt numFmtId="165" formatCode="0%"/></numFmts><fonts count="3"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FF1A3A6B"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFEE0000"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="6"><xf/><xf fontId="1" applyFont="1"/><xf numFmtId="164" applyNumberFormat="1"/><xf fontId="1" numFmtId="164" applyFont="1" applyNumberFormat="1"/><xf fontId="2" applyFont="1"/><xf numFmtId="165" applyNumberFormat="1"/></cellXfs></styleSheet>');
-  z.file('xl/worksheets/sheet1.xml',feuille(r,[11,9,70,8,10,12,14,8,24,20]));z.file('xl/worksheets/sheet2.xml',feuille(p,[12,16,16]));z.file('xl/worksheets/sheet3.xml',feuille(c,[40,10,16,16]));
-  const blob=await z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
-  const file=new File([blob],numDe(mission)+' '+(e.type==='dqe'?'DQE':'Estimation')+' '+e.scen+'.xlsx',{type:blob.type});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:file.name});return;}catch(err){if(err.name==='AbortError')return;}}
-  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();}
-
+  const manq=L.filter(l=>l.qte==null).length;if(manq&&!confirm(manq+' poste(s) sans quantité. Valider quand même ?'))return;
+  if(!confirm('Je confirme avoir vérifié les travaux préconisés et leurs quantités.'))return;
+  e.valide={par:'Rachid BELLIL',le:now()};await majEstim(false);toast('Travaux validés');}
 /* ================= Guide : prochaine étape (une seule chose à faire à la fois) ================= */
 async function prochaineEtape(){const its=(await itemsOf(mission.id)).filter(i=>!i.supprime);const ph=await photosMission();const ps=mission.plans||[];const e=mission.estim;
   if(!ps.length)return[1,'Choisir la toiture sur la vue aérienne','La photo aérienne de l\'adresse s\'ouvre : touchez la bonne toiture.',"go('plans')"];
@@ -1435,12 +1336,11 @@ async function renderRapport(){afficherGuide('guideR');$('titre').textContent=nu
     ['Métrés des toitures',metOk?'complétés':'à compléter',!!metOk,'plans'],
     ['Constats : défauts, sondages, observations',D.length+' défaut(s), '+S.length+' sondage(s), '+O.length+' observation(s)',its.length>0,'inspection'],
     ['Photographies',ph.length+' photo(s), '+ph.filter(p=>p.legende).length+' légendée(s)',ph.length>0,'photos'],
-    ['Préconisations et estimation',e&&e.lignes.length?e.lignes.length+' poste(s) – '+(e.valide?'validées':'non validées'):'à faire',!!(e&&e.valide),'estim']];
+    ['Travaux préconisés',e&&e.lignes.length?e.lignes.length+' poste(s) – '+(e.valide?'validées':'non validées'):'à faire',!!(e&&e.valide),'estim']];
   $('etapes').innerHTML=et.map(([t,d,ok,dest],i)=>`<div class="etape"><div class="n">${i+1}</div><div class="t"><b>${ok?'✅':'⚠️'} ${t}</b><br><span class="muted">${esc(d)}</span></div><button class="chip" onclick="go('${dest}')">Aller ›</button></div>`).join('');
   const pb=[];D.forEach(i=>{if(!(i.photos||[]).length)pb.push([`${i.code} : aucune photo`,`modifierItem('${i.id}')`]);if(!i.localisation&&!i.repere)pb.push([`${i.code} : pas de localisation`,`modifierItem('${i.id}')`]);if(!i.gravite)pb.push([`${i.code} : gravité non indiquée`,`modifierItem('${i.id}')`]);});
   S.forEach(i=>{if(!(i.photos||[]).length)pb.push([`${i.code} : sondage sans photo`,`modifierItem('${i.id}')`]);if(!i.composition)pb.push([`${i.code} : composition non relevée`,`modifierItem('${i.id}')`]);});
   if(!mission.revetement)pb.push(['Revêtement d\'étanchéité non indiqué (PVC, TPO, EPDM, bitume…)',"go('infos')"]);if(!ps.length)pb.push(['Aucun plan de toiture',"go('plans')"]);ps.forEach(p=>{if(!(p.metres&&p.metres.acces))pb.push([`${p.toiture} : métrés à compléter`,`planCourant='${p.id}';go('plans')`]);});
-  if(e&&e.type!=='technique'&&e.lignes.some(l=>l.pu==null))pb.push(['Postes sans prix dans l\'estimation',"go('estim')"]);
   if(e&&e.lignes.length&&!e.valide)pb.push(['Préconisations à valider',"go('estim')"]);
   $('controles').innerHTML=pb.length?pb.map(([t,a])=>`<div class="etape"><div class="t">🟠 ${esc(t)}</div><button class="chip" onclick="${a}">Corriger ›</button></div>`).join(''):'<div class="ok">✅ Aucun point bloquant.</div>';
   $('btnRouvrir').classList.toggle('hidden',mission.statut==='En cours');}
