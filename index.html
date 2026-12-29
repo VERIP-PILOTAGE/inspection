@@ -100,10 +100,10 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
 <section id="s-missions">
   <div id="resume"></div>
   <button class="big or" onclick="go('nouvelle')"><span class="ic">➕</span>NOUVELLE INSPECTION</button>
-  <div class="card"><h2>Mes inspections sur cet appareil</h2><div id="listeMissions" class="muted">Aucune inspection.</div></div>
+  <div class="card"><h2>Mes inspections</h2><div id="listeMissions" class="muted">Aucune inspection.</div></div>
   <div class="card">
     <h2>Sauvegarde et transfert</h2>
-    <p class="muted">Pour terminer au bureau ou garder une copie : exporter le dossier complet (texte + photos) puis l'ouvrir sur l'autre appareil.</p>
+    <p class="muted">Chaque inspection est enregistrée toute seule dans PILOTAGE et Google Drive dès qu'il y a du réseau. Pour la continuer sur un autre appareil, ouvrez l'application et touchez-la dans la liste.</p>
     <button class="big gris" onclick="importer()"><span class="ic">📥</span>IMPORTER UNE INSPECTION</button>
     <input type="file" id="fImport" accept=".json,application/json" class="hidden">
     <div id="stockage" class="muted"></div>
@@ -120,7 +120,7 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
     <p class="muted" id="liaisonInfo"></p>
   </details>
 
-  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.18</footer>
+  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.19</footer>
 </section>
 
 <!-- ============ NOUVELLE ============ -->
@@ -147,7 +147,7 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
 <section id="s-inspection" class="hidden">
   <div class="card">
     <h2 id="iTitre"></h2>
-    <div class="muted" id="iInfo"></div>
+    <div class="muted" id="iInfo"></div><div id="iNuage" style="margin-top:4px"></div>
     <div class="row" style="margin-top:8px"><button class="chip" onclick="go('infos')">✏️ Modifier les informations</button><button class="chip" onclick="go('rapport')">✅ Étapes du rapport</button></div>
     <div class="muted" style="margin-top:8px">Rapport en construction</div>
     <div class="jauge"><div id="iJauge" style="width:0"></div></div>
@@ -378,7 +378,9 @@ function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open(DB_NAME,
     if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta',{keyPath:'k'});};
   r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
 function tx(store,mode,fn){return new Promise((res,rej)=>{const t=db.transaction(store,mode);const s=t.objectStore(store);let out;const r=fn(s);if(r)r.onsuccess=()=>out=r.result;t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error);});}
-const put=(st,v)=>tx(st,'readwrite',s=>s.put(v));
+const poser=(st,v)=>tx(st,'readwrite',s=>s.put(v));
+/* Toute modification est datée et marquée « à envoyer » vers PILOTAGE */
+const put=async(st,v)=>{if(st!=='meta'){v._v=Date.now();}const r=await poser(st,v);if(st==='missions')salir(v.id);else if(st==='items')salir(v.missionId);else if(st==='blobs'&&!/-orig$/.test(v.id))salir(v.missionId||(mission&&mission.id));return r;};
 const get=(st,k)=>tx(st,'readonly',s=>s.get(k));
 const all=st=>tx(st,'readonly',s=>s.getAll());
 const del=(st,k)=>tx(st,'readwrite',s=>s.delete(k));
@@ -572,6 +574,123 @@ async function go(s,enArriere){if(!enArriere&&ecran&&ecran!==s&&ecran!=='nouvell
   if(s==='photos')await renderPhotos();
   if(s==='estim')await renderEstim();}
 
+/* ================= Enregistrement automatique dans VERIP PILOTAGE et Google Drive (29/12/2026) =================
+   Tout reste d'abord sur l'appareil (hors connexion). Dès qu'il y a du réseau, l'inspection puis ses photos partent.
+   Un autre appareil peut reprendre l'inspection. Les modifications faites des deux côtés sont réunies, jamais écrasées. */
+const numDe=m=>m?(m.num||(/^RI-/.test(m.id)?m.id:'N° en attente de réseau')):'';
+const gidDe=m=>m.gid||(/^MI-/.test(m.id)?m.id:'MI-'+m.id+'-'+Date.parse(m.creeLe||0).toString(36));
+let SALE=new Set();try{SALE=new Set(JSON.parse(localStorage.getItem('verip-sale')||'[]'));}catch(e){}
+const ecrSale=()=>{try{localStorage.setItem('verip-sale',JSON.stringify([...SALE]));}catch(e){}};
+let envoiT=null,envoiEnCours=false,avance={},DISTANT=[];try{DISTANT=JSON.parse(localStorage.getItem('verip-distant')||'[]');}catch(e){}
+function salir(mid){if(!mid)return;SALE.add(mid);ecrSale();planEnvoi(4000);}
+function planEnvoi(d){clearTimeout(envoiT);envoiT=setTimeout(envoyerTout,d);}
+const peutEnvoyer=()=>navigator.onLine&&!!localStorage.getItem('verip-code');
+async function appel(o){const c=new AbortController(),t=setTimeout(()=>c.abort(),120000);
+  try{const r=await fetch(API_URL,{method:'POST',signal:c.signal,body:JSON.stringify(Object.assign({code:localStorage.getItem('verip-code')},o))});const j=await r.json();if(!j.ok)throw new Error(j.erreur||'PILOTAGE');return j;}finally{clearTimeout(t);}}
+const copie=o=>JSON.parse(JSON.stringify(o));
+const egal=(a,b)=>canon(a)===canon(b);
+function canon(o){if(o===undefined)return 'u';if(Array.isArray(o))return '['+o.map(canon).join()+']';if(o&&typeof o==='object')return '{'+Object.keys(o).sort().filter(k=>o[k]!==undefined).map(k=>k+':'+canon(o[k])).join()+'}';return JSON.stringify(o);}
+/* Fichiers d'une inspection : photos (2000 px), annotations, plans et leur source. Les photos d'origine pleine taille restent sur l'appareil. */
+function idsFichiers(m,its){const s=new Set();const plans=(m.plans||[]).concat(m.plansSupprimes||[]);
+  its.forEach(i=>(i.photos||[]).forEach(p=>s.add(p)));plans.forEach(p=>{s.add(p.blob);s.add(p.id+'-source');s.add(p.blob+'-source');(p.historique||[]).forEach(h=>s.add(h.blob));});(m.reperes||[]).forEach(r=>(r.photos||[]).forEach(p=>s.add(p)));s.delete(undefined);return s;}
+async function construire(m,base){const gid=gidDe(m),its=await itemsOf(m.id);const mm=copie(m);mm.id=gid;delete mm.gid;
+  const doc={mission:mm,items:Object.assign({},base?base.items:{}),blobs:Object.assign({},base?base.blobs:{})},ids=idsFichiers(m,its);
+  its.forEach(i=>{const x=copie(i);x.missionId=gid;doc.items[i.id]=x;});
+  const tous=await all('blobs');tous.forEach(b=>{if(b.missionId===m.id&&!/-orig$/.test(b.id))ids.add(b.id);});tous.forEach(b=>{if(ids.has(b.id)&&b.annote)ids.add(b.annote);});
+  tous.forEach(b=>{if(!ids.has(b.id))return;const x=Object.assign({},b);delete x.blob;delete x.envoye;if(x.missionId)x.missionId=gid;doc.blobs[b.id]=copie(x);});
+  return doc;}
+/* Réunion de deux versions à partir de la dernière version commune */
+function fusion(b,l,r,k){if(egal(l,r)||egal(b,r))return l;if(egal(b,l))return r;
+  if(k==='cpt'){const o=Object.assign({},l||{});Object.keys(r||{}).forEach(t=>o[t]=Math.max(o[t]||0,r[t]||0));return o;}
+  if(k==='majLe')return l>r?l:r;
+  const tab=x=>Array.isArray(x)&&x.every(e=>e&&typeof e==='object'&&e.id!==undefined);
+  if(tab(l)&&tab(r)){const M=x=>new Map((tab(x)?x:[]).map(e=>[e.id,e])),B=M(b),R=M(r),L=M(l),out=[];
+    l.forEach(e=>{if(R.has(e.id))out.push(fusion(B.get(e.id),e,R.get(e.id)));else if(!B.has(e.id)||!egal(B.get(e.id),e))out.push(e);});
+    r.forEach(e=>{if(!L.has(e.id)&&(!B.has(e.id)||!egal(B.get(e.id),e)))out.push(e);});return out;}
+  if(Array.isArray(l)&&Array.isArray(r)&&l.concat(r).every(e=>typeof e!=='object')){const B=Array.isArray(b)?b:[];return [...new Set(l.filter(e=>r.includes(e)||!B.includes(e)).concat(r.filter(e=>!B.includes(e))))];}
+  const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+  if(obj(l)&&obj(r)){const o={},B=obj(b)?b:{};new Set([...Object.keys(l),...Object.keys(r)]).forEach(c=>{const v=fusion(B[c],l[c],r[c],c);if(v!==undefined)o[c]=v;});return o;}
+  return l===undefined?r:l;}
+/* Même code (P003, D002…) donné par deux appareils à deux éléments différents : celui de cet appareil prend le numéro suivant */
+function recoder(base,loc,dist){const B=base||{items:{},blobs:{},mission:{}},pris={},maxi={},map={};
+  const voir=c=>{const x=/^([A-Z]+)(\d+)$/.exec(c||'');if(x)maxi[x[1]]=Math.max(maxi[x[1]]||0,+x[2]);};
+  const rep=(d,id)=>(d.mission.reperes||[]).find(r=>r.id===id);
+  ['items','blobs'].forEach(k=>Object.values(dist[k]).forEach(e=>{if(e.code)(pris[e.code]=pris[e.code]||new Set()).add(e.id);}));
+  [loc,dist].forEach(d=>{['items','blobs'].forEach(k=>Object.values(d[k]).forEach(e=>voir(e.code)));(d.mission.reperes||[]).forEach(r=>voir(r.id));Object.entries(d.mission.cpt||{}).forEach(([t,n])=>maxi[t]=Math.max(maxi[t]||0,n));});
+  const nouveau=c=>{if(map[c])return;const t=/^[A-Z]+/.exec(c)[0];maxi[t]=(maxi[t]||0)+1;map[c]=t+String(maxi[t]).padStart(PAD[t]||3,'0');};
+  ['items','blobs'].forEach(k=>Object.values(loc[k]).forEach(e=>{if(e.code&&!dist[k][e.id]&&!B[k][e.id]&&pris[e.code]&&!pris[e.code].has(e.id)&&/^[A-Z]+\d+$/.test(e.code))nouveau(e.code);}));
+  (loc.mission.reperes||[]).forEach(r=>{const d=rep(dist,r.id);if(d&&!rep(B,r.id)&&d.creeLe!==r.creeLe)nouveau(r.id);});
+  if(!Object.keys(map).length)return loc;
+  const t=c=>map[c]||c;Object.values(loc.items).forEach(e=>{if(!dist.items[e.id]){if(e.code)e.code=t(e.code);if(e.repere)e.repere=t(e.repere);}});
+  Object.values(loc.blobs).forEach(e=>{if(!dist.blobs[e.id]){if(e.code)e.code=t(e.code);if(e.lien)e.lien=t(e.lien);}});
+  (loc.mission.reperes||[]).forEach(r=>{const d=rep(dist,r.id);if(!d||d.creeLe!==r.creeLe)r.id=t(r.id);});
+  const e=loc.mission.estim,eb=(B.mission.estim||{}).lignes||[];if(e)(e.lignes||[]).forEach(l=>{if(l.repere&&!eb.some(x=>x.id===l.id))l.repere=t(l.repere);});
+  loc.mission.cpt=Object.assign({},loc.mission.cpt);Object.keys(maxi).forEach(k=>{if(k in loc.mission.cpt)loc.mission.cpt[k]=maxi[k];});return loc;}
+function reunir(base,loc,dist){loc=recoder(base,copie(loc),dist);const out={mission:fusion(base?base.mission:undefined,loc.mission,dist.mission),items:{},blobs:{}};
+  ['items','blobs'].forEach(k=>new Set([...Object.keys(loc[k]),...Object.keys(dist[k])]).forEach(id=>{const l=loc[k][id],r=dist[k][id],b=base&&base[k][id];
+    out[k][id]=!l?r:!r?l:egal(l,r)||egal(b,r)?l:egal(b,l)?r:(r._v||0)>(l._v||0)?r:l;}));
+  return out;}
+const MARQUE=b=>/-annote$/.test(b.id)?String(b.creeLe||''):'1';
+/* Écrit sur l'appareil une version reçue ou réunie, sans la remarquer « à envoyer » */
+async function appliquer(m,doc){const id=m?m.id:doc.mission.id,actuels=new Map((await itemsOf(id)).map(i=>[i.id,i]));
+  for(const it of Object.values(doc.items)){const x=Object.assign({},it,{missionId:id});if(!egal(actuels.get(it.id),x))await poser('items',x);}
+  for(const mb of Object.values(doc.blobs)){const b=await get('blobs',mb.id);if(!b||(MARQUE(mb)!==MARQUE(b)&&(mb._v||0)>(b._v||0)))continue;
+    const x=Object.assign({},mb,{blob:b.blob});if(b.envoye)x.envoye=b.envoye;if(x.missionId)x.missionId=id;const av=Object.assign({},b),ap=Object.assign({},x);delete av.blob;delete ap.blob;if(!egal(av,ap))await poser('blobs',x);}
+  const n=Object.assign({},doc.mission,{id,gid:gidDe(m||doc.mission)});await poser('missions',n);
+  if(mission&&mission.id===id){Object.keys(mission).forEach(k=>delete mission[k]);Object.assign(mission,n);if(['inspection','rapport'].includes(ecran))$('titre').textContent=numDe(n);}return n;}
+async function manquants(m,doc){const l=[];for(const mb of Object.values(doc.blobs)){const b=await get('blobs',mb.id);if(!b||(MARQUE(mb)!==MARQUE(b)&&(mb._v||0)>(b._v||0)))l.push(mb);}return l;}
+async function recevoirFichiers(m,doc,dire){const l=await manquants(m,doc);let n=0,ko=0;for(const mb of l){if(dire)dire(++n,l.length);
+    try{const j=await appel({action:'insp.fichier.lire',gid:gidDe(m),id:mb.id});const bin=atob(j.data),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+      const x=Object.assign({},mb,{blob:new Blob([u],{type:j.mime}),envoye:MARQUE(mb)});if(x.missionId)x.missionId=m.id;await poser('blobs',x);urls.delete(mb.id);}
+    catch(e){ko++;if(!navigator.onLine)break;}}return ko;}
+const saisieEnCours=()=>!!brouillon||['nouvelle','defaut','sondage','obs','plans','annot','estim','infos'].includes(ecran);
+async function envoyerUne(mid){let m=await get('missions',mid);if(!m){SALE.delete(mid);ecrSale();return;}
+  const gid=gidDe(m),ks='sync:'+gid;let s=(await get('meta',ks))||{k:ks,rev:0,doc:null};
+  if(!m.gid){m.gid=gid;await poser('missions',m);if(mission&&mission.id===mid)mission.gid=gid;}
+  for(let essai=0;essai<4;essai++){SALE.delete(mid);const doc=await construire(m,s.doc);
+    if(s.doc&&egal(doc,s.doc))break;
+    const mois=(/^(\d{2})(\d{2})/.exec((m.creeLe||'').slice(2,4)+(m.creeLe||'').slice(5,7))||[''])[0],cpt=await get('meta','compteur-'+mois);let j;
+    try{j=await appel({action:'insp.envoyer',gid,rev:s.rev,num:/^RI-/.test(m.num||m.id)?(m.num||m.id):'',mini:cpt?cpt.n:0,doc});}catch(e){SALE.add(mid);ecrSale();throw e;}
+    if(j.conflit){if(mission&&mission.id===mid&&saisieEnCours()){SALE.add(mid);ecrSale();return 'attendre';}
+      m=await get('missions',mid);const frais=await construire(m,s.doc),d={mission:j.doc.mission,items:j.doc.items,blobs:j.doc.blobs},r=reunir(s.doc,frais,d);
+      m=await appliquer(m,r);s={k:ks,rev:j.rev,doc:d};await put('meta',s);SALE.add(mid);continue;}
+    const avant=numDe(m);doc.mission.num=j.num;s={k:ks,rev:j.rev,doc};await put('meta',s);
+    const f=await get('missions',mid);if(f.num!==j.num){f.num=j.num;await poser('missions',f);if(mission&&mission.id===mid){mission.num=j.num;if(['inspection','rapport'].includes(ecran))$('titre').textContent=j.num;}
+      if(/^RI-/.test(avant)&&avant!==j.num)toast('Le n° '+avant+' était déjà pris sur un autre appareil : cette inspection devient '+j.num);}
+    m=f;break;}
+  // photos et plans
+  const its=await itemsOf(mid),ids=Object.keys((s.doc||{}).blobs||{}),reste=[];for(const id of ids){const b=await get('blobs',id);if(b&&b.blob&&b.envoye!==MARQUE(b))reste.push(id);}
+  let n=0;for(const id of reste){avance[mid]=[++n,reste.length];majNuage();const b=await get('blobs',id),marque=MARQUE(b);let mime=b.blob.type||'image/jpeg',bl=b.blob;
+    if(!/^(image\/(jpeg|png|webp|heic|heif)|application\/pdf)$/.test(mime)){mime=/\.pdf$/i.test(b.nom||'')?'application/pdf':'image/jpeg';}
+    try{await appel({action:'insp.fichier',gid,id,mime,marque,data:(await b64(bl)).split(',')[1]});}catch(e){delete avance[mid];SALE.add(mid);ecrSale();throw e;}
+    const f=await get('blobs',id);f.envoye=marque;await poser('blobs',f);}
+  delete avance[mid];ecrSale();
+  if(s.doc&&(await manquants(m,s.doc)).length&&!(mission&&mission.id===mid&&saisieEnCours()))await recevoirFichiers(m,s.doc);}
+async function envoyerTout(){if(envoiEnCours){planEnvoi(3000);return;}if(!peutEnvoyer()||!db){majNuage();return;}envoiEnCours=true;let ko=false,att=false;
+  try{for(const mid of [...SALE]){try{if(await envoyerUne(mid)==='attendre')att=true;}catch(e){ko=true;console.warn('Envoi PILOTAGE',e);if(!navigator.onLine||e.message==='code')break;}majNuage();}
+    if(!ko)await recevoirListe();}catch(e){ko=true;}finally{envoiEnCours=false;majNuage();if(ko||att||SALE.size)planEnvoi(ko?60000:15000);}}
+/* Liste des inspections de tous les appareils ; celles déjà présentes ici reçoivent les nouveautés */
+async function recevoirListe(){const j=await appel({action:'insp.liste'});DISTANT=j.liste;try{localStorage.setItem('verip-distant',JSON.stringify(DISTANT));}catch(e){}
+  for(const m of await all('missions')){const gid=gidDe(m),d=DISTANT.find(x=>x.gid===gid);if(!d||SALE.has(m.id))continue;const s=await get('meta','sync:'+gid);if(!s||s.rev>=d.rev)continue;
+    if(mission&&mission.id===m.id&&saisieEnCours()){planEnvoi(15000);continue;}
+    const r=await appel({action:'insp.lire',gid});if(SALE.has(m.id)||(mission&&mission.id===m.id&&saisieEnCours())){planEnvoi(15000);continue;}
+    const n={mission:r.doc.mission,items:r.doc.items,blobs:r.doc.blobs},loc=await construire(m,s.doc),fin=reunir(s.doc,loc,n);
+    const mm=await appliquer(m,fin);await put('meta',{k:'sync:'+gid,rev:r.rev,doc:n});if(!egal(fin,n))SALE.add(m.id);await recevoirFichiers(mm,n);
+    if(mission&&mission.id===m.id&&!saisieEnCours())go(ecran,true);}
+  if(ecran==='missions')await renderMissions();}
+async function ouvrirDistante(gid){if(!peutEnvoyer()){toast('Cette inspection est dans PILOTAGE : il faut du réseau pour l\'ouvrir la première fois.');return;}
+  const deja=(await all('missions')).find(m=>gidDe(m)===gid);if(deja){ouvrirMission(deja.id);return;}
+  toast('Ouverture de l\'inspection…');try{const r=await appel({action:'insp.lire',gid}),d={mission:r.doc.mission,items:r.doc.items,blobs:r.doc.blobs};const m=await appliquer(null,d);await put('meta',{k:'sync:'+gid,rev:r.rev,doc:d});
+    const ko=await recevoirFichiers(m,d,(n,t)=>toast('Photos '+n+' sur '+t));toast(ko?ko+' photo(s) arriveront au prochain passage':'Inspection prête sur cet appareil');await ouvrirMission(m.id);}
+  catch(e){toast('Ouverture impossible pour l\'instant. Réessayez.');}}
+function etatNuage(m){if(!localStorage.getItem('verip-code'))return['orange','Sur cet appareil seulement : saisissez le code dans « Liaison PILOTAGE »'];
+  const a=avance[m.id];if(a)return['orange','Envoi des photos : '+a[0]+' sur '+a[1]];if(SALE.has(m.id)||!m.num)return['orange',navigator.onLine?'Envoi vers PILOTAGE en cours':'Sur l\'appareil, partira au retour du réseau'];return['vert','Enregistrée dans PILOTAGE'];}
+const htmlNuage=m=>{const[c,t]=etatNuage(m);return`<span data-nuage="${esc(m.id)}"><span class="dot d-${c}"></span><span class="muted">${esc(t)}</span></span>`;};
+async function majNuage(){for(const e of document.querySelectorAll('[data-nuage]')){const m=await get('missions',e.dataset.nuage);if(m)e.outerHTML=htmlNuage(m);}}
+async function demarrerEnvoi(){for(const m of await all('missions')){const s=await get('meta','sync:'+gidDe(m));if(!s)SALE.add(m.id);}ecrSale();planEnvoi(3000);}
+addEventListener('online',()=>planEnvoi(1500));addEventListener('offline',()=>majNuage());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')planEnvoi(1500);});setInterval(()=>planEnvoi(10),3*60*1000);
+
 /* ================= Missions ================= */
 const TYPES=['Terrasse inaccessible','Terrasse accessible','Terrasse technique','Toiture végétalisée','Terrasse jardin','Parking (circulable véhicules)','Bac acier','Toiture bois'];
 const REVS=['Bitume élastomère (SBS)','Bitume plastomère (APP)','Bitume ancien / multicouche','Asphalte','Membrane PVC-P','Membrane TPO / FPO','Membrane EPDM','Étanchéité liquide (SEL)','Non identifié (à sonder)'];
@@ -601,7 +720,7 @@ async function majRef(auto){const code=(auto?'':$('codeAcces').value.trim())||lo
   if(!auto)toast('Téléchargement de la liste PILOTAGE…');
   try{const r=await fetch(API_URL,{method:'POST',body:JSON.stringify({code,action:'referentiel'})});const j=await r.json();
     if(!j.ok){if(auto&&j.erreur!=='code')return;toast(j.erreur==='code'?'Code d\'accès incorrect.':'Erreur PILOTAGE : '+j.erreur);return;}
-    localStorage.setItem('verip-code',code);REF={donneurs:j.donneurs,sites:j.sites,le:j.le};await put('meta',{k:'referentiel',data:REF});
+    localStorage.setItem('verip-code',code);planEnvoi(500);REF={donneurs:j.donneurs,sites:j.sites,le:j.le};await put('meta',{k:'referentiel',data:REF});
     if(!auto)toast(`Liste à jour : ${REF.donneurs.length} donneurs d'ordre, ${REF.sites.length} sites`);renderLiaison();
     if(!$('s-nouvelle').classList.contains('hidden')){const c=$('nClientSel').value,si=$('nSiteSel').value;remplirDonneurs();$('nClientSel').value=c;remplirSites();$('nSiteSel').value=si;}}
   catch(err){if(!auto)toast('Connexion à PILOTAGE impossible. Réessayez.');}}
@@ -609,24 +728,25 @@ async function majRef(auto){const code=(auto?'':$('codeAcces').value.trim())||lo
 addEventListener('online',()=>majRef(true));
 function renderLiaison(){$('codeAcces').value=localStorage.getItem('verip-code')||'';$('liaisonBox').open=!localStorage.getItem('verip-code');
   $('liaisonInfo').textContent=REF.le?`Dernière mise à jour : ${new Date(REF.le).toLocaleString('fr-FR')} – ${REF.donneurs.length} donneurs d'ordre, ${REF.sites.length} sites.`:'Liste jamais téléchargée.';$('liaisonInfo').textContent+=' Mise à jour automatique à chaque ouverture dès qu\'il y a du réseau.';}
-async function numeroRapport(){const d=new Date();const aamm=String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,'0');
-  const k='compteur-'+aamm;const m=(await get('meta',k))||{k,n:0};m.n++;await put('meta',m);return 'RI-'+aamm+'-'+String(m.n).padStart(3,'0');}
+/* Le n° RI-AAMM-NNN est attribué par PILOTAGE : le même numéro ne peut plus servir sur deux appareils */
 async function creerMission(){const cid=$('nClientSel').value;if(!cid){toast('Choisissez le donneur d\'ordre.');return;}
   if(cid!=='__autre')$('nClient').value=(REF.donneurs.find(d=>d.id===cid)||{}).nom||'';
   const site=$('nSite').value.trim();if(!site){toast('Choisissez ou saisissez le site.');return;}
-  const id=await numeroRapport();
-  mission={id,site,adresse:$('nAdr').value.trim(),client:$('nClient').value.trim(),clientId:cid==='__autre'?'':cid,typeClient:(REF.donneurs.find(d=>d.id===cid)||{}).type||'',type:$('nType').dataset.val,revetement:$('nRev').dataset.val||'',protection:$('nProt').dataset.val,
-    statut:'En cours',creeLe:now(),majLe:now(),sync:'local',plans:[]};
+  const id=uid('MI');
+  mission={id,gid:id,site,adresse:$('nAdr').value.trim(),client:$('nClient').value.trim(),clientId:cid==='__autre'?'':cid,typeClient:(REF.donneurs.find(d=>d.id===cid)||{}).type||'',type:$('nType').dataset.val,revetement:$('nRev').dataset.val||'',protection:$('nProt').dataset.val,
+    statut:'En cours',creeLe:now(),majLe:now(),plans:[]};
   await put('missions',mission);marqueSauve();['nSite','nAdr','nClient'].forEach(i=>$(i).value='');go('inspection');}
 async function renderMissions(){const tout=await all('missions');const ms=tout.filter(m=>!m.supprime).sort((a,b)=>b.majLe.localeCompare(a.majLe));const sup=tout.filter(m=>m.supprime).sort((a,b)=>(b.supprimeLe||'').localeCompare(a.supprimeLe||''));
   const enCours=ms.find(m=>m.statut==='En cours');
-  $('resume').innerHTML=enCours?`<button class="big vert" onclick="ouvrirMission('${enCours.id}')"><span class="ic">↩️</span><span>REPRENDRE OÙ J'EN ÉTAIS<br><span style="font-size:15px;font-weight:400">${esc(enCours.site)} – ${enCours.id}</span></span></button>`:'';
-  const corb=sup.length?`<details style="margin-top:10px"><summary class="muted">♻️ Inspections supprimées (${sup.length})</summary>${sup.map(m=>`<div class="row" style="align-items:center;margin-top:6px"><span>${esc(m.site||'Sans nom')} – ${m.id}</span><button class="chip" onclick="restaurerMission('${m.id}')">♻️ Restaurer</button></div>`).join('')}</details>`:'';
-  if(!ms.length){$('listeMissions').innerHTML='Aucune inspection.'+corb;return;}
-  $('listeMissions').innerHTML=ms.map(m=>`<div class="item" onclick="ouvrirMission('${m.id}')"><div class="t"><b>${esc(m.site||'Sans nom')}</b><br>${m.id} · ${esc(m.statut)}<br><span class="dot d-gris"></span><span class="muted">Sur l'appareil · modifié le ${new Date(m.majLe).toLocaleString('fr-FR')}</span></div><button class="chip" style="flex:0 0 auto;color:#EE0000" onclick="event.stopPropagation();supprimerMission('${m.id}')">🗑 Supprimer</button></div>`).join('')+corb;}
+  $('resume').innerHTML=enCours?`<button class="big vert" onclick="ouvrirMission('${enCours.id}')"><span class="ic">↩️</span><span>REPRENDRE OÙ J'EN ÉTAIS<br><span style="font-size:15px;font-weight:400">${esc(enCours.site)} – ${numDe(enCours)}</span></span></button>`:'';
+  const corb=sup.length?`<details style="margin-top:10px"><summary class="muted">♻️ Inspections supprimées (${sup.length})</summary>${sup.map(m=>`<div class="row" style="align-items:center;margin-top:6px"><span>${esc(m.site||'Sans nom')} – ${numDe(m)}</span><button class="chip" onclick="restaurerMission('${m.id}')">♻️ Restaurer</button></div>`).join('')}</details>`:'';
+  const ici=new Set(tout.map(gidDe)),autres=DISTANT.filter(d=>!ici.has(d.gid)&&d.statut!=='Supprimée').sort((a,b)=>b.maj.localeCompare(a.maj));
+  const nuage=autres.length?`<p style="margin:14px 0 4px"><b>Dans PILOTAGE, faites sur un autre appareil</b></p>`+autres.map(d=>`<div class="item" onclick="ouvrirDistante('${esc(d.gid)}')"><div class="t"><b>${esc(d.site||'Sans nom')}</b><br>${esc(d.num)} · ${esc(d.statut)}<br><span class="muted">${d.photos} photo(s) · touchez pour l'ouvrir ici</span></div></div>`).join(''):'';
+  if(!ms.length){$('listeMissions').innerHTML='Aucune inspection sur cet appareil.'+nuage+corb;return;}
+  $('listeMissions').innerHTML=ms.map(m=>`<div class="item" onclick="ouvrirMission('${m.id}')"><div class="t"><b>${esc(m.site||'Sans nom')}</b><br>${numDe(m)} · ${esc(m.statut)}<br><span class="muted">Modifiée le ${new Date(m.majLe).toLocaleString('fr-FR')}</span><br>${htmlNuage(m)}</div><button class="chip" style="flex:0 0 auto;color:#EE0000" onclick="event.stopPropagation();supprimerMission('${m.id}')">🗑 Supprimer</button></div>`).join('')+nuage+corb;}
 /* Supprimer une inspection : retirée de la liste, annulable tout de suite, et restaurable ensuite depuis « Inspections supprimées » */
 async function supprimerMission(id){const m=await get('missions',id);if(!m)return;
-  if(!confirm(`Supprimer l'inspection « ${m.site||'Sans nom'} » (${m.id}) ?\n\n`+(m.statut==='En cours'?'Elle n\'est pas terminée. ':'Attention : cette inspection est terminée. ')+'Vous pourrez la restaurer depuis « ♻️ Inspections supprimées » en bas de la liste.'))return;
+  if(!confirm(`Supprimer l'inspection « ${m.site||'Sans nom'} » (${numDe(m)}) ?\n\n`+(m.statut==='En cours'?'Elle n\'est pas terminée. ':'Attention : cette inspection est terminée. ')+'Vous pourrez la restaurer depuis « ♻️ Inspections supprimées » en bas de la liste.'))return;
   m.supprime=true;m.supprimeLe=now();await put('missions',m);
   if(localStorage.getItem('verip-mission')===id){localStorage.removeItem('verip-mission');localStorage.removeItem('verip-brouillon');}
   if(mission&&mission.id===id)mission=null;await renderMissions();toast('Inspection supprimée',async()=>{await restaurerMission(id);});}
@@ -637,7 +757,8 @@ async function toucherMission(){mission.majLe=now();await put('missions',mission
 /* ================= Inspection ================= */
 const urls=new Map();
 async function blobURL(id){if(urls.has(id))return urls.get(id);const b=await get('blobs',id);if(!b)return '';const u=URL.createObjectURL(b.blob);urls.set(id,u);return u;}
-async function renderInspection(){afficherGuide('guideI');$('titre').textContent=mission.id;$('iTitre').textContent=mission.site;
+async function renderInspection(){afficherGuide('guideI');$('titre').textContent=numDe(mission);$('iTitre').textContent=mission.site;
+  $('iNuage').innerHTML=htmlNuage(mission);
   $('iInfo').textContent=[mission.adresse,mission.client,mission.type,mission.revetement,mission.protection].filter(Boolean).join(' · ');
   const its=(await itemsOf(mission.id)).filter(i=>!i.supprime).sort((a,b)=>b.creeLe.localeCompare(a.creeLe));
   const nb={photo:0,defaut:0,sondage:0,observation:0};its.forEach(i=>nb[i.type]++);
@@ -647,7 +768,7 @@ async function renderInspection(){afficherGuide('guideI');$('titre').textContent
     const pc=[];for(const p of (i.photos||[]))pc.push(await codeOf(p));
     const lib={photo:'📸 Photo',defaut:'⚠️ Défaut',sondage:'🔍 Sondage',observation:'🎤 Observation'}[i.type];
     const det=i.type==='defaut'?`${esc(i.element)} → ${esc(i.desordre)}${i.localisation?' – '+esc(i.localisation):''}`:i.type==='sondage'?esc(i.localisation):i.type==='observation'?esc((i.texte||'').slice(0,90)):'';
-    html.push(`<div class="item">${img}<div class="t" onclick="modifierItem('${i.id}')"><b>${lib}${i.code?' '+i.code:''}</b> <span class="muted">${hhmm(i.creeLe)}</span><br>${det}${pc.length?'<br><span class="muted">Photos '+pc.join(', ')+'</span>':''}<br><span class="dot d-gris"></span><span class="muted">Sur l'appareil</span></div><button class="chip" onclick="supprimer('${i.id}')">🗑</button></div>`);}
+    html.push(`<div class="item">${img}<div class="t" onclick="modifierItem('${i.id}')"><b>${lib}${i.code?' '+i.code:''}</b> <span class="muted">${hhmm(i.creeLe)}</span><br>${det}${pc.length?'<br><span class="muted">Photos '+pc.join(', ')+'</span>':''}</div><button class="chip" onclick="supprimer('${i.id}')">🗑</button></div>`);}
   $('listeItems').innerHTML=html.join('');}
 
 /* ---- Photos (compression comme le module fuite : JPEG 0,88, 2000 px max) ---- */
@@ -1265,7 +1386,7 @@ function feuille(rows,larg){let x='<?xml version="1.0" encoding="UTF-8" standalo
   return x+'</sheetData></worksheet>';}
 async function exportExcel(){const e=E();if(!e.valide){toast('Validez d\'abord l\'estimation.');return;}
   const L=e.lignes.filter(l=>l.scen===e.scen);const sc=e.scenarios.find(x=>x.id===e.scen);const B=1,EU=2,BEU=3,W=4;
-  const r=[[{v:'VERIP ETANCHEITE – '+(e.type==='dqe'?'Détail quantitatif estimatif':'Estimation budgétaire'),s:B}],[{v:'Rapport '+mission.id+' – '+mission.site+' – '+sc.id+' – '+sc.nom}],
+  const r=[[{v:'VERIP ETANCHEITE – '+(e.type==='dqe'?'Détail quantitatif estimatif':'Estimation budgétaire'),s:B}],[{v:'Rapport '+numDe(mission)+' – '+mission.site+' – '+sc.id+' – '+sc.nom}],
     [{v:'ESTIMATION INDICATIVE – NE CONSTITUE PAS UN DEVIS CONTRACTUEL',s:W}],[{v:'Taux de TVA',s:B},{v:e.tva/100,s:5}],[],
     ['Code','Repère','Désignation','Unité','Quantité','PU HT','Montant HT'].map(v=>({v,s:B}))];
   const sousTot=[];const parT={};L.forEach(l=>{(parT[l.toiture]=parT[l.toiture]||[]).push(l);});
@@ -1290,7 +1411,7 @@ async function exportExcel(){const e=E();if(!e.valide){toast('Validez d\'abord l
   z.file('xl/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0.00\\ &quot;€&quot;"/><numFmt numFmtId="165" formatCode="0%"/></numFmts><fonts count="3"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FF1A3A6B"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFEE0000"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="6"><xf/><xf fontId="1" applyFont="1"/><xf numFmtId="164" applyNumberFormat="1"/><xf fontId="1" numFmtId="164" applyFont="1" applyNumberFormat="1"/><xf fontId="2" applyFont="1"/><xf numFmtId="165" applyNumberFormat="1"/></cellXfs></styleSheet>');
   z.file('xl/worksheets/sheet1.xml',feuille(r,[11,9,70,8,10,12,14,8,24,20]));z.file('xl/worksheets/sheet2.xml',feuille(p,[12,16,16]));z.file('xl/worksheets/sheet3.xml',feuille(c,[40,10,16,16]));
   const blob=await z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
-  const file=new File([blob],mission.id+' '+(e.type==='dqe'?'DQE':'Estimation')+' '+e.scen+'.xlsx',{type:blob.type});
+  const file=new File([blob],numDe(mission)+' '+(e.type==='dqe'?'DQE':'Estimation')+' '+e.scen+'.xlsx',{type:blob.type});
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:file.name});return;}catch(err){if(err.name==='AbortError')return;}}
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();}
 
@@ -1306,7 +1427,7 @@ async function prochaineEtape(){const its=(await itemsOf(mission.id)).filter(i=>
 async function afficherGuide(el){const [n,t,d,a]=await prochaineEtape();$(el).innerHTML=`<button class="guide" onclick="${a}"><small>👉 PROCHAINE ÉTAPE · ${n} sur 6</small><b>${t}</b><i>${d}</i></button>`;}
 
 /* ================= Étapes du rapport, contrôles et modifications ================= */
-async function renderRapport(){afficherGuide('guideR');$('titre').textContent=mission.id;const its=(await itemsOf(mission.id)).filter(i=>!i.supprime);const ph=await photosMission();
+async function renderRapport(){afficherGuide('guideR');$('titre').textContent=numDe(mission);const its=(await itemsOf(mission.id)).filter(i=>!i.supprime);const ph=await photosMission();
   const D=its.filter(i=>i.type==='defaut'),S=its.filter(i=>i.type==='sondage'),O=its.filter(i=>i.type==='observation');const e=mission.estim;const ps=mission.plans||[];
   const metOk=ps.length&&ps.every(p=>p.metres&&p.metres.acces);
   const et=[['Informations de la mission',[mission.client,mission.site,mission.adresse,mission.revetement].filter(Boolean).join(' · ')||'à compléter',!!(mission.client&&mission.site&&mission.adresse&&mission.revetement),'infos'],
@@ -1345,25 +1466,28 @@ async function exporter(){toast('Préparation du dossier…');
   for(const id of [...ids]){const b=await get('blobs',id);if(b){if(b.original)ids.add(b.original);if(b.annote)ids.add(b.annote);}}
   const blobs={};for(const id of ids){const b=await get('blobs',id);if(b){const m=Object.assign({},b);delete m.blob;blobs[id]=Object.assign(m,{data:await b64(b.blob)});}}
   const data={format:'verip-inspection-v1',exporteLe:now(),mission,items:its,blobs};
-  const file=new File([JSON.stringify(data)],mission.id+' '+mission.site.replace(/[^\w\- ]+/g,'')+'.json',{type:'application/json'});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:mission.id});return;}catch(e){if(e.name==='AbortError')return;}}
+  const file=new File([JSON.stringify(data)],numDe(mission)+' '+mission.site.replace(/[^\w\- ]+/g,'')+'.json',{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:numDe(mission)});return;}catch(e){if(e.name==='AbortError')return;}}
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();}
 function importer(){$('fImport').value='';$('fImport').click();}
 $('fImport').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());
   if(d.format!=='verip-inspection-v1')throw 0;
+  if(!d.mission.gid)d.mission.gid=gidDe(d.mission);
+  {const loc=(await all('missions')).find(m=>gidDe(m)===d.mission.gid),pris=await get('missions',d.mission.id);const id=loc?loc.id:pris?d.mission.gid:d.mission.id; // même n° mais autre inspection : les deux sont gardées
+   if(id!==d.mission.id){d.items.forEach(i=>i.missionId=id);Object.values(d.blobs).forEach(b=>{if(b.missionId)b.missionId=id;});if(!d.mission.num&&/^RI-/.test(d.mission.id))d.mission.num=d.mission.id;d.mission.id=id;}}
   const ex=await get('missions',d.mission.id);if(ex&&ex.majLe>d.mission.majLe&&!confirm('La version sur cet appareil est plus récente. Remplacer quand même ?'))return;
   for(const [id,b] of Object.entries(d.blobs)){const blob=await (await fetch(b.data)).blob();const m=Object.assign({},b);delete m.data;await put('blobs',Object.assign(m,{id,blob}));}
-  for(const it of d.items)await put('items',it);await put('missions',d.mission);toast('Inspection importée : '+d.mission.id);renderMissions();}
+  for(const it of d.items)await put('items',it);await put('missions',d.mission);toast('Inspection importée : '+numDe(d.mission));renderMissions();}
   catch(err){toast('Fichier non reconnu.');}});
 
 async function terminer(){const its=(await itemsOf(mission.id)).filter(i=>!i.supprime);
   const manq=[];if(!its.some(i=>i.type==='photo'||(i.photos&&i.photos.length)))manq.push('aucune photo');
   if(!its.some(i=>i.type==='defaut'||i.type==='observation'))manq.push('aucun constat ni observation');
   if(manq.length&&!confirm('Attention : '+manq.join(', ')+'. Terminer quand même ?'))return;
-  mission.statut='Terminée sur chantier';await toucherMission();toast('Inspection terminée. Exportez-la pour le bureau.');go('missions');}
+  mission.statut='Terminée sur chantier';await toucherMission();toast(peutEnvoyer()?'Inspection terminée et envoyée dans PILOTAGE.':'Inspection terminée. Elle partira dans PILOTAGE au retour du réseau.');go('missions');}
 
 /* ================= Démarrage : reprise exacte de l'écran ================= */
-(async()=>{db=await openDB();majReseau();majStockage();await chargerPerso();renderPerso();setTimeout(()=>planSync(10),2500);
+(async()=>{db=await openDB();majReseau();majStockage();await chargerPerso();renderPerso();setTimeout(()=>planSync(10),2500);demarrerEnvoi();
   chips('nType',TYPES,false);chips('nRev',REVS,false);chips('nProt',PROTS,false);await chargerRef();
   $('nClientSel').onchange=remplirSites;$('nSiteSel').onchange=choisirSite;setTimeout(()=>majRef(true),1500);
   const ls=localStorage.getItem('verip-last-save');if(ls)$('saved').textContent='💾 Enregistré automatiquement à '+hhmm(ls);
