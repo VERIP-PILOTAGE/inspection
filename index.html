@@ -118,7 +118,7 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
     <p class="muted" id="liaisonInfo"></p>
   </details>
 
-  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.20</footer>
+  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.21</footer>
 </section>
 
 <!-- ============ NOUVELLE ============ -->
@@ -217,48 +217,15 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
 <!-- ============ PLANS ============ -->
 <section id="s-plans" class="hidden">
   <div class="card">
-    <h2>Plans de la mission</h2>
-    <div class="chips" id="plSel"></div>
-    <button class="big gris" style="margin-top:10px" onclick="importPlan(false)"><span class="ic">📎</span>AJOUTER UN PLAN (PDF, image, vue aérienne)</button>
-    <input type="file" id="fPlan" accept="image/*,application/pdf" class="hidden">
+    <h2>📐 VERIP Métré</h2>
+    <p class="muted">Vue aérienne depuis l'adresse, plan PDF ou croquis, mesures, plan à télécharger en PDF : tout se fait dans VERIP Métré. Les mesures reviennent ensuite ici.</p>
+    <div id="mtListe"></div>
+    <a class="big vert" id="mtNouveau" target="_blank" rel="noopener" style="margin-top:10px;text-decoration:none"><span class="ic">🛰️</span><span id="mtNouvT">OUVRIR VERIP MÉTRÉ</span></a>
+    <label>Relier un métré déjà fait</label><select id="mtChoix"></select>
+    <div class="row" style="margin-top:8px;align-items:center"><button class="chip" onclick="lireMetres(true)">🔄 Actualiser les mesures</button><span class="muted" id="mtInfo"></span></div>
   </div>
-  <button class="big gris hidden" id="btnAutreAe" onclick="AE.ouvert=true;renderPlans();vueAerienne(true)"><span class="ic">🛰️</span>AJOUTER UNE AUTRE TOITURE (VUE AÉRIENNE)</button>
-  <div class="card" id="aerienne">
-    <h2>🛰️ Vue aérienne officielle (IGN + cadastre)</h2>
-    <p class="muted">Photo aérienne IGN et plan cadastral, services publics gratuits. <b>Déplacez la photo</b> en la faisant glisser (souris ou doigt), <b>zoomez</b> avec la molette ou en pinçant, puis <b>touchez la bonne toiture : le plan est créé en un clic</b>.</p>
-    <div class="row"><input id="aeQ" placeholder="Adresse à rechercher"><button class="chip" style="flex:0 0 auto" onclick="vueAerienne(true)">🔎</button></div>
-    <p class="muted" id="aeInfo"></p>
-    <div id="aeBox" class="hidden" style="position:relative;width:100%;aspect-ratio:1/1;border-radius:10px;overflow:hidden;background:#ddd;margin-top:8px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none">
-      <div id="aeCouche" style="position:absolute;inset:0;transform-origin:50% 50%">
-      <img id="aeOrtho" alt="" draggable="false" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none">
-      <img id="aeCad" alt="" draggable="false" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none">
-      </div>
-      <div style="position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border:3px solid #FFC000;border-radius:50%;pointer-events:none"></div>
-    </div>
-    <div id="aeCtl" class="hidden">
-      <div class="row" style="margin-top:8px"><button class="chip" onclick="aeZoom(1)">➕ Plus près</button><button class="chip" onclick="aeZoom(-1)">➖ Plus loin</button><button class="chip" onclick="aeCadastre()">🗺️ Cadastre oui/non</button></div>
-      <div class="row" style="margin-top:8px"><button class="chip" onclick="aePan(-1,0)">⬅️</button><button class="chip" onclick="aePan(0,1)">⬆️</button><button class="chip" onclick="aePan(0,-1)">⬇️</button><button class="chip" onclick="aePan(1,0)">➡️</button></div>
-      <button class="big vert" style="margin-top:10px" onclick="aeValider()"><span class="ic">✅</span>C'EST LA BONNE TOITURE : UTILISER CE PLAN</button>
-      <p class="muted">Source : © IGN – Géoplateforme (BD ORTHO®) ; cadastre : Parcellaire Express (PCI), DGFiP / IGN. L'échelle du plan est réglée automatiquement.</p>
-    </div>
-  </div>
-  <div id="planZone" class="hidden">
-    <div class="card">
-      <h2 id="plTitre"></h2>
-      <div class="row" style="margin-bottom:6px"><button class="chip" onclick="renommerPlan()">✏️ Renommer</button><button class="chip" onclick="supprimerPlan()" style="color:#EE0000">🗑 Supprimer ce plan</button><button class="chip" onclick="document.getElementById('metresCard').scrollIntoView({behavior:'smooth'})">📐 Métrés</button></div>
-      <label style="margin-top:0">Je place sur le plan</label><div class="chips" id="modes"></div>
-      <details style="margin-top:8px"><summary class="muted">Afficher / masquer des éléments du plan</summary><div class="chips" id="calques" style="margin-top:8px"></div></details>
-      <p class="muted" id="modeAide"></p>
-      <div class="row" style="margin-bottom:8px"><button class="chip" onclick="zoom(-1)">➖ Réduire</button><button class="chip" onclick="zoom(1)">➕ Agrandir</button><button class="chip" onclick="importPlan(true)">🔄 Remplacer l'image</button></div>
-      <div class="row" style="margin-bottom:8px"><button class="chip" onclick="etalonner()">📏 Étalonner l'échelle</button><span class="muted" id="echInfo"></span></div>
-      <div id="planWrap"><div id="planBox"><img id="planImg" alt="plan"><svg id="planSvg" preserveAspectRatio="none"></svg></div></div>
-      <button class="big vert hidden" id="btnZone" style="margin-top:10px" onclick="fermerZone()"><span class="ic">✔️</span>TERMINER LA ZONE</button>
-    </div>
-    <div class="card" id="metresCard"><h2>📐 Métrés de cette toiture</h2><div id="metresAuto"></div><div id="metresQ"></div>
-      <button class="big vert" style="margin-top:10px" onclick="enregMetres()"><span class="ic">💾</span>ENREGISTRER LES MÉTRÉS</button>
-      <button class="big or" onclick="enregMetres().then(()=>go('estim'))"><span class="ic">🛠️</span>PRÉPARER LES TRAVAUX</button></div>
-    <div class="card"><h2>Légende (automatique)</h2><div id="legende"></div></div>
-  </div>
+  <div class="card"><h2>Accès et bâtiment</h2><div id="mtQ"></div></div>
+  <button class="big or" onclick="go('estim')"><span class="ic">🛠️</span>PRÉPARER LES TRAVAUX</button>
   <button class="big marine" onclick="go('inspection')"><span class="ic">‹</span>RETOUR À L'INSPECTION</button>
 </section>
 
@@ -338,7 +305,7 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
 <nav id="nav" class="hidden">
   <button onclick="go('missions')" data-e="missions"><span>🏠</span>Accueil</button>
   <button onclick="go('inspection')" data-e="inspection"><span>📋</span>Inspection</button>
-  <button onclick="go('plans')" data-e="plans"><span>🗺️</span>Plans</button>
+  <button onclick="go('plans')" data-e="plans"><span>📐</span>Métré</button>
   <button onclick="go('photos')" data-e="photos"><span>🖼️</span>Photos</button>
   <button onclick="go('estim')" data-e="estim"><span>🛠️</span>Travaux</button>
   <button onclick="go('rapport')" data-e="rapport"><span>✅</span>Rapport</button>
@@ -382,7 +349,7 @@ const LISTE={nType:'types',iType:'types',nRev:'revs',iRev:'revs',nProt:'prots',i
 const FIXES=new Set([]);
 const AJOUT='__ajout';
 function LP(key,base){return [...new Set([...(base||[]),...((PERSO[key])||[])])];}
-const optAjout=key=>key&&!FIXES.has(key)?`<option value="${AJOUT}">${key==='__scen'?'➕ Nouveau scénario…':key==='__plan'?'➕ Ajouter une toiture (vue aérienne IGN)…':'➕ Ajouter un choix…'}</option>`:'';
+const optAjout=key=>key&&!FIXES.has(key)?`<option value="${AJOUT}">${key==='__scen'?'➕ Nouveau scénario…':'➕ Ajouter un choix…'}</option>`:'';
 async function chargerPerso(){const r=await get('meta','listes');PERSO=(r&&r.data)||{};const j=await get('meta','listesJ');
   if(j&&j.data)JOUR=j.data;else{JOUR={};const t0=1;Object.keys(PERSO).forEach(k=>(PERSO[k]||[]).forEach(v=>{(JOUR[k]=JOUR[k]||{})[v]=[t0,0];}));
     const pr=await get('meta','prix');((pr&&pr.ajouts)||[]).forEach(a=>{(JOUR.__prestas=JOUR.__prestas||{})[JSON.stringify(a)]=[t0,0];});await put('meta',{k:'listesJ',data:JOUR});}}
@@ -427,7 +394,6 @@ document.addEventListener('focusin',ev=>{const t=ev.target;if(t.tagName==='SELEC
 document.addEventListener('change',ev=>{const sl=ev.target;if(sl.tagName!=='SELECT'||sl.value!==AJOUT)return;
   const key=sl.dataset.liste;ev.stopImmediatePropagation();sl.value=sl.dataset.prev||'';
   if(key==='__scen'){ajoutScenario();return;}
-  if(key==='__plan'){AE.ouvert=true;renderPlans();vueAerienne(true);$('aerienne').scrollIntoView({behavior:'smooth'});return;}
   (async()=>{const nom=NOMS_LISTES[key]||(String(key).startsWith('des:')?'Désordres – '+key.slice(4):'');
     const txt=((await saisir(key==='annees'?'Nouvelle année':'Ajouter un choix'+(nom?' – '+nom:''),'',
       key==='annees'?'Exemple : 2034':'Il sera sélectionné tout de suite et restera dans ce menu sur cet appareil.',
@@ -626,7 +592,7 @@ async function recevoirFichiers(m,doc,dire){const l=await manquants(m,doc);let n
     try{const j=await appel({action:'insp.fichier.lire',gid:gidDe(m),id:mb.id});const bin=atob(j.data),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
       const x=Object.assign({},mb,{blob:new Blob([u],{type:j.mime}),envoye:MARQUE(mb)});if(x.missionId)x.missionId=m.id;await poser('blobs',x);urls.delete(mb.id);}
     catch(e){ko++;if(!navigator.onLine)break;}}return ko;}
-const saisieEnCours=()=>!!brouillon||['nouvelle','defaut','sondage','obs','plans','annot','estim','infos'].includes(ecran);
+const saisieEnCours=()=>!!brouillon||['nouvelle','defaut','sondage','obs','annot','estim','infos'].includes(ecran);
 async function envoyerUne(mid){let m=await get('missions',mid);if(!m){SALE.delete(mid);ecrSale();return;}
   const gid=gidDe(m),ks='sync:'+gid;let s=(await get('meta',ks))||{k:ks,rev:0,doc:null};
   if(!m.gid){m.gid=gid;await poser('missions',m);if(mission&&mission.id===mid)mission.gid=gid;}
@@ -785,8 +751,6 @@ function choisirPhotos(x){cibleP=x;$('fLib').value='';$('fLib').click();}
 async function traiterPhoto(f,serie){
   const id=await stockerPhoto(f);
   if(cibleP==='seule'){await put('items',{id:uid('IT'),missionId:mission.id,type:'photo',photos:[id],code:await codeOf(id),creeLe:now(),sync:'local'});await toucherMission();if(!serie)toast('Photo enregistrée');renderInspection();}
-  else if(cibleP==='repere'){const r=mission.reperes.find(x=>x.id===repereCourant);r.photos=r.photos||[];r.photos.push(id);
-    const bl=await get('blobs',id);bl.lien=r.id;await put('blobs',bl);await toucherMission();ouvrirRepere(r.id);if(!serie)toast('Photo associée à '+r.id);}
   else{brouillon.photos.push(id);await sauverBrouillon();afficherThumbs();}}
 async function afficherThumbs(){const el=$(cibleP+'Thumbs')||$((brouillon&&brouillon.pref)+'Thumbs');if(!el)return;
   const h=[];for(const p of brouillon.photos)h.push(`<span class="ph"><img src="${await photoURL(p)}"><b>${await codeOf(p)}</b><button class="x" onclick="retirerPhoto('${p}')">✕</button></span>`);el.innerHTML=h.join('');}
@@ -811,9 +775,9 @@ function lireForm(){if(!brouillon)return;const p=brouillon.pref;
 document.addEventListener('input',e=>{if(brouillon&&e.target.closest('#s-defaut,#s-sondage,#s-obs'))sauverBrouillon();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&brouillon)sauverBrouillon();});
 function nouveauBrouillon(pref,type){brouillon={pref,type,photos:[]};cibleP=pref;if(pref==='d'||pref==='s')remplirLoc(pref);}
-function remplirLoc(p){const opts=[];(mission.plans||[]).forEach(pl=>{opts.push(pl.toiture);(mission.reperes||[]).filter(r=>r.planId===pl.id&&r.type==='Z'&&!r.supprime).forEach(z=>opts.push(pl.toiture+' – '+z.id+(z.label?' '+z.label:'')));});
+function remplirLoc(p){const opts=zonesMetre().map(z=>z[0]);(mission.plans||[]).forEach(pl=>{opts.push(pl.toiture);(mission.reperes||[]).filter(r=>r.planId===pl.id&&r.type==='Z'&&!r.supprime).forEach(z=>opts.push(pl.toiture+' – '+z.id+(z.label?' '+z.label:'')));});
   const og=(t,l)=>l.length?`<optgroup label="${esc(t)}">${l.map(o=>`<option>${esc(o)}</option>`).join('')}</optgroup>`:'';
-  $(p+'LocSel').innerHTML='<option value="">— Choisir la localisation —</option>'+og('Toitures et zones du plan',opts)+og('Localisations courantes',LOCS)+og('Mes localisations',(PERSO.loc||[]).filter(x=>!LOCS.includes(x)&&!opts.includes(x)))+optAjout('loc');rendreAjoutables($(p+'LocSel').closest('section'));}
+  $(p+'LocSel').innerHTML='<option value="">— Choisir la localisation —</option>'+og('Toitures du métré',opts)+og('Localisations courantes',LOCS)+og('Mes localisations',(PERSO.loc||[]).filter(x=>!LOCS.includes(x)&&!opts.includes(x)))+optAjout('loc');rendreAjoutables($(p+'LocSel').closest('section'));}
 const LOCS=['Partie courante','Partie courante – point bas','Acrotère nord','Acrotère sud','Acrotère est','Acrotère ouest','Angle nord-est','Angle nord-ouest','Angle sud-est','Angle sud-ouest',
  'Pied de relevé','Tête de relevé','Au droit de l\'évacuation EP','Au droit du trop-plein','Joint de dilatation','Émergence / ventilation','Lanterneau / exutoire','Édicule / cage d\'escalier',
  'Seuil de porte-fenêtre','Garde-corps','Jardinière','Couvertine','Noue / chéneau','Bande de rive','Local technique','Sous les équipements techniques'];
@@ -856,214 +820,55 @@ async function enregItem(){const b=brouillon;
   if(b.repere){it.code=b.repere;const r=(mission.reperes||[]).find(x=>x.id===b.repere);if(r){r.itemId=it.id;r.photos=it.photos;r.label=b.type==='defaut'?(b.element+' → '+b.desordre+(b.gravite?' ('+b.gravite+')':'')):('Sondage – '+(b.humidite||'')+' '+(b.localisation||'')).trim();}}
   else if(b.type==='defaut')it.code=await nouveauCode('D');else if(b.type==='sondage')it.code=await nouveauCode('S');
   for(const p of it.photos||[]){const bl=await get('blobs',p);if(bl){bl.lien=it.code||it.id;await put('blobs',bl);}}
-  const dest=b.repere?'plans':'inspection';
+  const dest='inspection';
   await put('items',it);await toucherMission();brouillon=null;localStorage.removeItem('verip-brouillon');toast('Enregistré sur l\'appareil'+(it.code?' : '+it.code:''));go(dest);}
 function annulerSaisie(){if(brouillon&&brouillon.editId){brouillon=null;localStorage.removeItem('verip-brouillon');retour();return;}
   if(brouillon&&(brouillon.photos.length||brouillon.localisation||brouillon.texte||brouillon.element)&&!confirm('Abandonner cette saisie ?'))return;
   const rp=brouillon&&brouillon.repere;brouillon=null;localStorage.removeItem('verip-brouillon');
-  if(rp){const r=mission.reperes.find(x=>x.id===rp);if(r&&!r.itemId)r.supprime=now();put('missions',mission);go('plans');}else go('inspection');}
+  if(rp){const r=mission.reperes.find(x=>x.id===rp);if(r&&!r.itemId)r.supprime=now();put('missions',mission);}go('inspection');}
 async function supprimer(id){if(!confirm('Supprimer cette saisie ? Elle restera récupérable pendant 30 jours.'))return;
   const it=await get('items',id);it.supprime=now();await put('items',it);await toucherMission();renderInspection();
   toast('Saisie supprimée',async()=>{delete it.supprime;await put('items',it);renderInspection();});}
 
-/* ================= Plans interactifs, calques et repères ================= */
-const CAL={D:{n:'Anomalies et désordres',c:'#EE0000',e:'🔴'},S:{n:'Sondages destructifs',c:'#E07A1F',e:'🟠'},EP:{n:'Évacuations EP',c:'#2871BA',e:'🔵'},
- EQ:{n:'Équipements techniques',c:'#555555',e:'⚙️'},ZH:{n:'Zones humides',c:'#8E44AD',e:'🟣',zone:1},TR:{n:'Travaux préconisés',c:'#4F9A00',e:'🟢',zone:1},Z:{n:'Zones de toiture',c:'#1A3A6B',e:'⬜',zone:1}};
-let repPerso='';/* repère ajouté par l'utilisateur : point sur le calque « Équipements techniques » avec son propre nom */
-let planCourant=null,modePlan='',zoomPlan=1,ptsZone=[],repereCourant=null,remplacer=false,calVis=new Set(Object.keys(CAL));
-function importPlan(r){remplacer=r;$('fPlan').value='';$('fPlan').click();}
-async function pdfEnImage(file){const pdfjs=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/pdf.worker.min.mjs';
-  const doc=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise;const pg=await doc.getPage(1);const v0=pg.getViewport({scale:1});
-  const sc=Math.min(4,2600/Math.max(v0.width,v0.height));const v=pg.getViewport({scale:sc});const c=document.createElement('canvas');c.width=v.width;c.height=v.height;
-  await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;return new Promise(r=>c.toBlob(r,'image/jpeg',0.9));}
-$('fPlan').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;toast('Préparation du plan…');
-  let img;try{img=/pdf/i.test(f.type)||/\.pdf$/i.test(f.name)?await pdfEnImage(f):f;}catch(err){toast('Impossible de lire ce PDF.');return;}
-  const bm=await createImageBitmap(img);const id=uid('PL');await put('blobs',{id,blob:img,nom:f.name,creeLe:now()});
-  await put('blobs',{id:id+'-source',blob:f,nom:f.name,creeLe:now(),original:true});
-  mission.plans=mission.plans||[];
-  if(remplacer&&planCourant){const p=mission.plans.find(x=>x.id===planCourant);p.historique=(p.historique||[]).concat([{blob:p.blob,le:now()}]);p.blob=id;p.w=bm.width;p.h=bm.height;
-    toast('Image remplacée : les repères gardent leur identifiant et leur fiche.');}
-  else{const bat='Bâtiment A';const toit=await nouveauCode('T');
-    mission.plans.push({id,blob:id,nom:f.name,batiment:bat,toiture:toit,w:bm.width,h:bm.height});planCourant=id;}
-  await toucherMission();renderPlans();});
-/* ---- Vue aérienne IGN + cadastre (Géoplateforme, gratuit, sans clé) ---- */
-const AE={lon:null,lat:null,demi:40,cad:true};
-const merc=(lon,lat)=>[6378137*lon*Math.PI/180,6378137*Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))];
-function aeBbox(){const [x,y]=merc(AE.lon,AE.lat);const h=AE.demi/Math.cos(AE.lat*Math.PI/180);return [x-h,y-h,x+h,y+h].join(',');}
-const aeWms=(layer,fmt,px)=>`https://data.geopf.fr/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=${layer}&STYLES=&CRS=EPSG:3857&BBOX=${aeBbox()}&WIDTH=${px}&HEIGHT=${px}&FORMAT=${fmt}${fmt==='image/png'?'&TRANSPARENT=true':''}`;
-function aeAfficher(){$('aeBox').classList.remove('hidden');$('aeCtl').classList.remove('hidden');$('aeOrtho').src=aeWms('ORTHOIMAGERY.ORTHOPHOTOS','image/jpeg',800);
-  $('aeCad').src=AE.cad?aeWms('CADASTRALPARCELS.PARCELLAIRE_EXPRESS','image/png',800):'';$('aeCad').style.display=AE.cad?'':'none';
-  $('aeInfo').textContent=(AE.label||'')+` – emprise ${Math.round(AE.demi*2)} m × ${Math.round(AE.demi*2)} m`;}
-async function vueAerienne(manuel){$('aeQ').value=$('aeQ').value||mission.adresse||mission.site||'';const q=$('aeQ').value.trim();if(!q){$('aeInfo').textContent='Indiquez l\'adresse.';return;}
-  if(!navigator.onLine){$('aeInfo').textContent='Pas de réseau : préparez la vue aérienne au bureau, elle restera ensuite dans l\'iPhone.';return;}
-  $('aeInfo').textContent='Recherche de l\'adresse…';
-  try{const g=await (await fetch('https://data.geopf.fr/geocodage/search?limit=1&q='+encodeURIComponent(q))).json();const f=g.features&&g.features[0];
-    if(!f){$('aeInfo').textContent='Adresse introuvable : corrigez-la puis touchez 🔎.';return;}
-    [AE.lon,AE.lat]=f.geometry.coordinates;AE.label=f.properties.label+(f.properties.type==='street'?' (rue : touchez la bonne toiture)':'');AE.demi=f.properties.type==='housenumber'?40:80;aeAfficher();}
-  catch(e){$('aeInfo').textContent='Service IGN indisponible pour le moment. Réessayez.';}}
-function aeZoom(d){AE.demi=Math.max(15,Math.min(400,AE.demi*(d>0?0.6:1.6)));aeAfficher();}
-function aePan(dx,dy){const k=AE.demi*0.6/111320;AE.lat+=dy*k;AE.lon+=dx*k/Math.cos(AE.lat*Math.PI/180);aeAfficher();}
-function aeCadastre(){AE.cad=!AE.cad;aeAfficher();}
-/* Déplacement à la souris ou au doigt, zoom molette / pincement, toucher = valider la toiture en un clic */
-const AEP={pts:new Map(),dx:0,dy:0,sc:1,d0:0,bouge:false,occupe:false};
-function aeTransfo(){$('aeCouche').style.transform=`translate(${AEP.dx}px,${AEP.dy}px) scale(${AEP.sc})`;}
-function aeAppliquer(){const r=$('aeBox').getBoundingClientRect();const m=AE.demi*2/r.width;
-  AE.lat+=AEP.dy*m/AEP.sc/111320;AE.lon-=AEP.dx*m/AEP.sc/111320/Math.cos(AE.lat*Math.PI/180);
-  if(AEP.sc!==1)AE.demi=Math.max(15,Math.min(400,AE.demi/AEP.sc));
-  const fin=()=>{AEP.dx=AEP.dy=0;AEP.sc=1;aeTransfo();};$('aeOrtho').onload=fin;$('aeOrtho').onerror=fin;aeAfficher();}
-$('aeBox').addEventListener('pointerdown',e=>{if(AEP.occupe)return;$('aeBox').setPointerCapture(e.pointerId);AEP.pts.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY});
-  if(AEP.pts.size===1)AEP.bouge=false;if(AEP.pts.size===2){const [a,b]=[...AEP.pts.values()];AEP.d0=Math.hypot(a.x-b.x,a.y-b.y)/AEP.sc;AEP.bouge=true;}
-  $('aeBox').style.cursor='grabbing';});
-$('aeBox').addEventListener('pointermove',e=>{const p=AEP.pts.get(e.pointerId);if(!p)return;const ddx=e.clientX-p.x,ddy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
-  if(AEP.pts.size===2){const [a,b]=[...AEP.pts.values()];AEP.sc=Math.max(0.3,Math.min(5,Math.hypot(a.x-b.x,a.y-b.y)/AEP.d0));AEP.dx+=ddx/2;AEP.dy+=ddy/2;aeTransfo();return;}
-  if(Math.hypot(e.clientX-p.x0,e.clientY-p.y0)>6)AEP.bouge=true;if(AEP.bouge){AEP.dx+=ddx;AEP.dy+=ddy;aeTransfo();}});
-async function aeLacher(e){const p=AEP.pts.get(e.pointerId);if(!p)return;AEP.pts.delete(e.pointerId);if(AEP.pts.size)return;$('aeBox').style.cursor='grab';
-  if(AEP.bouge){aeAppliquer();return;}
-  if(e.type==='pointercancel')return;
-  // Toucher sans glisser : la toiture touchée devient le centre et le plan est créé immédiatement
-  const r=$('aeBox').getBoundingClientRect();const fx=(e.clientX-r.left)/r.width-0.5,fy=0.5-(e.clientY-r.top)/r.height;
-  const k=AE.demi*2/111320;AE.lat+=fy*k;AE.lon+=fx*k/Math.cos(AE.lat*Math.PI/180);AEP.occupe=true;aeAfficher();
-  try{await aeValider(true);}finally{AEP.occupe=false;}}
-$('aeBox').addEventListener('pointerup',aeLacher);$('aeBox').addEventListener('pointercancel',aeLacher);
-$('aeBox').addEventListener('wheel',e=>{e.preventDefault();AEP.sc*=e.deltaY<0?1.25:0.8;AEP.sc=Math.max(0.3,Math.min(5,AEP.sc));aeTransfo();clearTimeout(AEP.tw);AEP.tw=setTimeout(aeAppliquer,350);},{passive:false});
-async function aeValider(){toast('Création du plan…');const px=1600;
-  const charge=u=>new Promise((ok,ko)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=ko;i.src=u;});
-  try{const o=await charge(aeWms('ORTHOIMAGERY.ORTHOPHOTOS','image/jpeg',px));const c=document.createElement('canvas');c.width=c.height=px;const x=c.getContext('2d');x.drawImage(o,0,0,px,px);
-    if(AE.cad){try{x.drawImage(await charge(aeWms('CADASTRALPARCELS.PARCELLAIRE_EXPRESS','image/png',px)),0,0,px,px);}catch(e){}}
-    x.fillStyle='rgba(255,255,255,.8)';x.fillRect(0,px-34,px,34);x.fillStyle='#1A3A6B';x.font='bold 20px Arial';x.fillText('© IGN – Géoplateforme (photo aérienne) · Cadastre PCI DGFiP/IGN · '+new Date().toLocaleDateString('fr-FR'),12,px-11);
-    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.9));const id=uid('PL');await put('blobs',{id,blob,nom:'Vue aérienne IGN',creeLe:now()});
-    const bat='Bâtiment A';const toit=await nouveauCode('T');AE.ouvert=false;
-    mission.plans=mission.plans||[];mission.plans.push({id,blob:id,nom:'Vue aérienne IGN',batiment:bat,toiture:toit,w:px,h:px,echelle:AE.demi*2/px,source:{lon:AE.lon,lat:AE.lat,demi:AE.demi,le:now()}});
-    planCourant=id;const pl=mission.plans[mission.plans.length-1];await toucherMission();$('aeBox').classList.add('hidden');$('aeCtl').classList.add('hidden');
-    const n=await aeBatiment(pl);renderPlans();
-    toast(n?'Plan créé : toiture détourée automatiquement, métrés récupérés.':'Plan créé, échelle réglée. Bâtiment non identifié : dessinez la zone de toiture.',async()=>{await aeAnnulerPlan(id);});}
-  catch(e){toast('Impossible de récupérer la vue IGN. Réessayez avec du réseau.');}}
-/* Annuler la création (mauvaise toiture touchée) : le plan est retiré et la vue aérienne revient */
-async function aeAnnulerPlan(id){const i=(mission.plans||[]).findIndex(x=>x.id===id);if(i<0)return;mission.plans.splice(i,1);
-  (mission.reperes||[]).filter(r=>r.planId===id).forEach(r=>{r.supprime=true;r.supprPlan=id;});
-  planCourant=mission.plans.length?mission.plans[0].id:null;AE.ouvert=true;await toucherMission();renderPlans();aeAfficher();toast('Création annulée : touchez la bonne toiture');}
-/* ---- Bâtiment officiel (BD TOPO IGN) : contour, surface, périmètre, hauteur, étages ---- */
-function dansPoly(pt,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [xi,yi]=poly[i],[xj,yj]=poly[j];if(((yi>pt[1])!==(yj>pt[1]))&&(pt[0]<(xj-xi)*(pt[1]-yi)/(yj-yi)+xi))c=!c;}return c;}
-async function aeBatiment(pl){const s=pl.source,d=0.0006;
-  try{const u=`https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=BDTOPO_V3:batiment&OUTPUTFORMAT=application/json&COUNT=40&BBOX=${s.lon-d},${s.lat-d},${s.lon+d},${s.lat+d},EPSG:4326`;
-    const j=await (await fetch(u)).json();const pt=[s.lon,s.lat];let best=null,dist=1e9;
-    for(const f of j.features||[]){const polys=f.geometry.type==='MultiPolygon'?f.geometry.coordinates:[f.geometry.coordinates];
-      for(const poly of polys){const ring=poly[0].map(c=>[c[0],c[1]]);if(dansPoly(pt,ring)){best={f,ring};dist=0;break;}
-        const cx=ring.reduce((a,c)=>a+c[0],0)/ring.length,cy=ring.reduce((a,c)=>a+c[1],0)/ring.length;const dd=Math.hypot(cx-pt[0],cy-pt[1]);if(dd<dist&&dd<0.00015){dist=dd;best={f,ring};}}
-      if(dist===0)break;}
-    if(!best)return 0;
-    const [x0,y0]=merc(s.lon,s.lat),h=s.demi/Math.cos(s.lat*Math.PI/180);
-    const pts=best.ring.slice(0,-1).map(([lo,la])=>{const [x,y]=merc(lo,la);return[(x-(x0-h))/(2*h),((y0+h)-y)/(2*h)];});
-    const pr=best.f.properties;pl.ign={hauteur:pr.hauteur,etages:pr.nombre_d_etages,logements:pr.nombre_de_logements,usage:pr.usage_1,
-      toitPlat:(pr.altitude_maximale_toit!=null&&pr.altitude_minimale_toit!=null)?(pr.altitude_maximale_toit-pr.altitude_minimale_toit)<1:null,ref:pr.cleabs};
-    const code=await nouveauCode('Z');mission.reperes=mission.reperes||[];
-    mission.reperes.push({id:code,type:'Z',planId:pl.id,pts,...mesures(pl,pts),creeLe:now(),photos:[],label:'Toiture (contour IGN BD TOPO – à vérifier)',auto:true});
-    await toucherMission();return 1;}catch(e){return 0;}}
-const QUESTIONS=[['acces','Accès à la toiture','select',['Trappe / échelle','Escalier / porte','Nacelle nécessaire','Échafaudage nécessaire','Cordiste']],
- ['releves','Hauteur moyenne des relevés (cm)','num'],['nbEP','Nombre d\'évacuations EP','num'],['nbTP','Nombre de trop-pleins','num'],
- ['nbEmerg','Nombre d\'émergences (VMC, ventilations, crosses…)','num'],['joint','Linéaire de joint de dilatation (ml)','num'],
- ['isolant','Épaisseur d\'isolant existant (mm, 0 si non isolée)','num'],['protectionSurf','Surface de protection à déposer en réfection complète (m², vide = toute la toiture)','num'],
- ['couvertine','Linéaire de couvertine à reprendre (ml)','num'],['lanterneaux','Nombre de lanterneaux / exutoires','num']];
-function renderMetres(p){const m=p.metres||{};const S=surfaceToiture(p.toiture),P=perimetreToiture(p.toiture);const g=p.ign||{};
-  const nbEPplan=(mission.reperes||[]).filter(r=>r.type==='EP'&&!r.supprime&&r.planId===p.id).length;
-  const lignes=[['Surface de toiture',S!=null?S.toLocaleString('fr-FR')+' m²':null],['Périmètre (acrotères / relevés)',P!=null?P.toLocaleString('fr-FR')+' ml':null],
-    ['Hauteur du bâtiment',g.hauteur!=null?g.hauteur+' m':null],['Nombre d\'étages',g.etages!=null?g.etages:null],['Logements',g.logements||null],
-    ['Forme du toit',g.toitPlat==null?null:(g.toitPlat?'Toiture plate':'Toiture en pente (à vérifier)')],['Évacuations repérées sur le plan',nbEPplan||null]];
-  $('metresAuto').innerHTML='<p><b>Récupéré automatiquement</b> (IGN, cadastre et plan) :</p>'+lignes.map(([l,v])=>`<div class="leg">${v!=null?'✅':'❓'} ${l} : <b>${v!=null?esc(String(v)):'non identifié'}</b></div>`).join('')+
-    (S==null?'<p class="alerte">Surface non identifiée : étalonnez le plan et dessinez la zone de toiture (⬜), ou saisissez-la ci-dessous.</p>':'<p class="muted">Contour issu de l\'emprise du bâtiment : vérifiez-le et corrigez la zone si un débord ou une autre toiture est inclus.</p>')+
-    (g.hauteur>8?'<p class="muted">Hauteur supérieure à 8 m : prévoir l\'accès et la sécurité collective dans les travaux.</p>':'');
-  const def={nbEP:nbEPplan||''};
-  const Sa=p.echelle?(()=>{const z=(mission.reperes||[]).filter(r=>r.planId===p.id&&r.type==='Z'&&!r.supprime);return z.length?Math.round(z.reduce((a,r)=>a+(r.surface||0),0)*10)/10:null;})():null;
-  $('metresQ').innerHTML='<p><b>À compléter ou corriger</b> :</p>'+`<label>Surface de toiture (m²)${Sa!=null?' – laisser vide pour garder '+Sa.toLocaleString('fr-FR')+' m²':''}</label><input data-m="surfaceSaisie" inputmode="decimal" value="${m.surfaceSaisie??''}" placeholder="${Sa!=null?Sa.toLocaleString('fr-FR'):'à saisir'}">`+`<label>Périmètre (ml)</label><input data-m="perimetreSaisi" inputmode="decimal" value="${m.perimetreSaisi??''}" placeholder="${P!=null&&!m.perimetreSaisi?P.toLocaleString('fr-FR'):'à saisir'}">`+
-    QUESTIONS.map(([k,l,t,o])=>`<label>${l}</label>`+(t==='select'?`<select data-m="${k}" data-liste="${k}" data-v="${esc(m[k]||'')}"><option value="">— Choisir —</option>${o.map(x=>`<option${m[k]===x?' selected':''}>${x}</option>`).join('')}</select>`:`<input data-m="${k}" inputmode="decimal" value="${m[k]??def[k]??''}">`)).join('')+
-    (PERSO.metres||[]).map(d=>{const u=uniteMetre(d);return `<label>${esc(d)} <a href="#" onclick="retirerMetre(${esc(JSON.stringify(d))});return false" style="color:#EE0000;text-decoration:none">✕</a></label><input data-m="mp:${esc(d)}" ${u?'inputmode="decimal"':'data-texte="1"'} value="${esc(m['mp:'+d]??'')}">`;}).join('')+
-    `<button class="chip" type="button" style="margin-top:12px" onclick="ajouterMetre()">➕ Ajouter un métré</button>`;rendreAjoutables($('metresQ'));}
-/* Métrés ajoutés par l'utilisateur : disponibles sur toutes les toitures et toutes les inspections */
-const uniteMetre=d=>{const x=d.match(/\(([^()]*)\)\s*$/);return x?x[1].trim():'';};
-async function ajouterMetre(){const r=await fenetre('Ajouter un métré',[{label:'Nom du métré',ph:'Ex. Linéaire de garde-corps, surface de jardinières…'},{label:'Unité',val:'m²',ph:'m², ml, m³, u… (vide = réponse en texte)'}],'Ajouter');if(!r)return;const l=r[0];if(!l)return;
-  const u=r[1];const d=u?l+' ('+u+')':l;
-  await enregMetres(true);PERSO.metres=PERSO.metres||[];if(!PERSO.metres.includes(d)){PERSO.metres.push(d);await sauverPerso();}
-  const p=mission.plans.find(x=>x.id===planCourant);renderMetres(p);toast('Métré « '+d+' » ajouté pour toutes les toitures');
-  const i=document.querySelector(`#metresQ [data-m="mp:${CSS.escape(d)}"]`);if(i)i.focus();}
-async function retirerMetre(d){if(!confirm('Retirer le métré « '+d+' » de la liste ? Les valeurs déjà saisies restent enregistrées dans les inspections.'))return;
-  await enregMetres(true);PERSO.metres=(PERSO.metres||[]).filter(x=>x!==d);if(!PERSO.metres.length)delete PERSO.metres;await sauverPerso();renderMetres(mission.plans.find(x=>x.id===planCourant));}
-async function enregMetres(discret){const p=mission.plans.find(x=>x.id===planCourant);if(!p)return;p.metres=p.metres||{};
-  document.querySelectorAll('#metresQ [data-m]').forEach(i=>{const v=i.value.trim();p.metres[i.dataset.m]=(i.tagName==='SELECT'||i.dataset.texte)?v:(v===''?null:Number(v.replace(',','.')));});
-  await toucherMission();if(!discret)toast('Métrés enregistrés');}
-async function renommerPlan(){const p=mission.plans.find(x=>x.id===planCourant);if(!p)return;const rr=await fenetre('Renommer le plan',[{label:'Nom du bâtiment',val:p.batiment},{label:'Nom de la toiture',val:p.toiture}],'Renommer');if(!rr)return;const b=rr[0],t=rr[1];
-  const anc=p.toiture;p.batiment=b.trim()||p.batiment;p.toiture=t.trim()||p.toiture;if(mission.estim)mission.estim.lignes.forEach(l=>{if(l.toiture===anc)l.toiture=p.toiture;});await toucherMission();renderPlans();toast('Plan renommé');}
-/* Supprimer un plan (vue aérienne IGN ou plan importé) : annulable, et récupérable ensuite dans « Plans supprimés » */
-async function supprimerPlan(){const i=(mission.plans||[]).findIndex(x=>x.id===planCourant);if(i<0)return;const p=mission.plans[i];
-  const rs=(mission.reperes||[]).filter(r=>r.planId===p.id&&!r.supprime);
-  if(!confirm(`Supprimer le plan « ${p.batiment} – ${p.toiture} »${rs.length?' et ses '+rs.length+' repère(s)':''} ?\n\nLes défauts, sondages et photos déjà saisis sont conservés. Vous pourrez restaurer ce plan depuis « Plans supprimés ».`))return;
-  rs.forEach(r=>{r.supprime=true;r.supprPlan=p.id;});mission.plans.splice(i,1);
-  mission.plansSupprimes=mission.plansSupprimes||[];mission.plansSupprimes.push(Object.assign(p,{supprimeLe:now()}));
-  planCourant=mission.plans.length?mission.plans[0].id:null;if(!mission.plans.length)AE.ouvert=true;await toucherMission();renderPlans();
-  toast('Plan supprimé',async()=>{await restaurerPlan(p.id);});}
-async function restaurerPlan(id){const j=(mission.plansSupprimes||[]).findIndex(x=>x.id===id);if(j<0)return;const p=mission.plansSupprimes.splice(j,1)[0];delete p.supprimeLe;
-  mission.plans.push(p);(mission.reperes||[]).filter(r=>r.supprPlan===id).forEach(r=>{r.supprime=false;delete r.supprPlan;});
-  planCourant=id;AE.ouvert=false;await toucherMission();renderPlans();toast('Plan restauré');}
-async function renderPlans(){const ps=mission.plans||[];$('aerienne').classList.toggle('hidden',ps.length>0&&!AE.ouvert);$('btnAutreAe').classList.toggle('hidden',!ps.length||AE.ouvert);
-  if(!ps.length&&mission.adresse&&AE.missionId!==mission.id){AE.missionId=mission.id;$('aeQ').value=mission.adresse;vueAerienne();}
-  $('plSel').innerHTML=ps.length?'':'<span class="muted">Aucun plan. Importez un PDF, une image ou une vue aérienne.</span>';
-  if(!planCourant&&ps.length)planCourant=ps[0].id;
-  if(ps.length){const sl=document.createElement('select');sl.innerHTML=ps.map(p=>`<option value="${p.id}"${p.id===planCourant?' selected':''}>${esc(p.batiment+' · '+p.toiture)}</option>`).join('')+optAjout('__plan');sl.dataset.liste='__plan';sl.onchange=()=>{planCourant=sl.value;renderPlans();};$('plSel').appendChild(sl);}
-  if((mission.plansSupprimes||[]).length)$('plSel').insertAdjacentHTML('beforeend',`<details style="margin-top:8px"><summary class="muted">♻️ Plans supprimés (${mission.plansSupprimes.length})</summary>${mission.plansSupprimes.map(p=>`<div class="row" style="align-items:center;margin-top:6px"><span>${esc(p.batiment+' – '+p.toiture)}</span><button class="chip" onclick="restaurerPlan('${p.id}')">♻️ Restaurer</button></div>`).join('')}</details>`);
-  const p=ps.find(x=>x.id===planCourant);$('planZone').classList.toggle('hidden',!p);if(!p)return;
-  $('plTitre').textContent=p.batiment+' – '+p.toiture;$('planImg').src=await blobURL(p.blob);
-  $('planBox').style.width=(zoomPlan*100)+'%';
-  const cal=$('calques');cal.innerHTML='';Object.entries(CAL).forEach(([k,v])=>{const b=document.createElement('button');b.className='chip'+(calVis.has(k)?' sel':'');b.textContent=v.e+' '+v.n;
-    b.onclick=()=>{calVis.has(k)?calVis.delete(k):calVis.add(k);renderPlans();};cal.appendChild(b);});
-  const md=$('modes');md.innerHTML='';{const sl=document.createElement('select');sl.innerHTML=[['','✋ Consulter (toucher un repère)']].concat(Object.entries(CAL).map(([k,v])=>[k,v.e+' '+v.n])).map(([k,l])=>`<option value="${k}"${modePlan===k?' selected':''}>${l}</option>`).join('')+(modePlan==='ECH'?'<option value="ECH" selected>📏 Étalonnage en cours</option>':'')+
-      (PERSO.reperes||[]).map(n=>`<option value="${esc(n)}"${modePlan==='EQ'&&repPerso===n?' selected':''}>📍 ${esc(n)}</option>`).join('')+optAjout('reperes');
-    sl.dataset.liste='reperes';sl.onchange=()=>{const v=sl.value;if(v&&!CAL[v]&&v!=='ECH'){modePlan='EQ';repPerso=v;}else{modePlan=v;repPerso='';}ptsZone=[];renderPlans();};md.appendChild(sl);}
-  $('echInfo').textContent=p.echelle?'Échelle réglée : surfaces calculées':'Échelle non réglée';
-  $('modeAide').textContent=modePlan==='ECH'?'Touchez deux points dont vous connaissez la distance réelle.':!modePlan?'Touchez un repère pour voir sa fiche et ses photos.':CAL[modePlan].zone?'Touchez les angles de la zone l\'un après l\'autre, puis « Terminer la zone ».':'Touchez le plan à l\'endroit exact.';
-  $('btnZone').classList.toggle('hidden',!(modePlan&&CAL[modePlan]&&CAL[modePlan].zone&&ptsZone.length>=3));
-  dessiner(p);legende(p);renderMetres(p);}
-function etalonner(){modePlan='ECH';ptsZone=[];renderPlans();}
-function mesures(p,pts){if(!p.echelle)return{};const P=pts.map(q=>[q[0]*p.w*p.echelle,q[1]*p.h*p.echelle]);let a=0,per=0;
-  for(let i=0;i<P.length;i++){const j=(i+1)%P.length;a+=P[i][0]*P[j][1]-P[j][0]*P[i][1];per+=Math.hypot(P[j][0]-P[i][0],P[j][1]-P[i][1]);}return{surface:Math.round(Math.abs(a)/2*10)/10,perimetre:Math.round(per*10)/10};}
-function recalcSurfaces(p){(mission.reperes||[]).filter(r=>r.planId===p.id&&r.pts).forEach(r=>Object.assign(r,mesures(p,r.pts)));}
-function zoom(d){zoomPlan=Math.max(1,Math.min(4,zoomPlan+d*0.5));renderPlans();}
-function dessiner(p){const H=1000*p.h/p.w;const svg=$('planSvg');svg.setAttribute('viewBox','0 0 1000 '+H);
-  const r=(mission.reperes||[]).filter(x=>x.planId===p.id&&!x.supprime&&calVis.has(x.type));let h='';const R=24/zoomPlan,F=30/zoomPlan;
-  for(const x of r){const c=CAL[x.type].c;
-    if(x.pts){const pts=x.pts.map(q=>(q[0]*1000)+','+(q[1]*H)).join(' ');const cx=x.pts.reduce((a,q)=>a+q[0],0)/x.pts.length*1000,cy=x.pts.reduce((a,q)=>a+q[1],0)/x.pts.length*H;
-      h+=`<polygon points="${pts}" fill="${c}" fill-opacity="${x.type==='Z'?0.08:0.28}" stroke="${c}" stroke-width="${3/zoomPlan}" ${x.type==='Z'?'stroke-dasharray="10 6"':''} onclick="toucheRepere(event,'${x.id}')"/><text x="${cx}" y="${cy}" font-size="${F*1.2}" font-weight="700" fill="${c}" text-anchor="middle" onclick="toucheRepere(event,'${x.id}')">${x.id}</text>`;}
-    else h+=`<g onclick="toucheRepere(event,'${x.id}')"><circle cx="${x.x*1000}" cy="${x.y*H}" r="${R}" fill="${c}" stroke="#fff" stroke-width="${3/zoomPlan}"/><text x="${x.x*1000+R+3}" y="${x.y*H+F/3}" font-size="${F}" font-weight="700" fill="${c}" stroke="#fff" stroke-width="${3/zoomPlan}" paint-order="stroke">${x.id}</text></g>`;}
-  if(ptsZone.length){const c=CAL[modePlan]?CAL[modePlan].c:'#C9A84C';h+=`<polyline points="${ptsZone.map(q=>q[0]*1000+','+q[1]*H).join(' ')}" fill="none" stroke="${c}" stroke-width="${4/zoomPlan}"/>`+ptsZone.map(q=>`<circle cx="${q[0]*1000}" cy="${q[1]*H}" r="${R/1.5}" fill="${c}"/>`).join('');}
-  svg.innerHTML=h;}
-function legende(p){const r=(mission.reperes||[]).filter(x=>x.planId===p.id&&!x.supprime&&calVis.has(x.type));
-  $('legende').innerHTML=r.length?Object.keys(CAL).filter(k=>r.some(x=>x.type===k)).map(k=>`<div class="leg"><span class="sw" style="background:${CAL[k].c}"></span><b>${CAL[k].n}</b></div>`+
-    r.filter(x=>x.type===k).map(x=>`<div class="leg" style="padding-left:22px">${x.id} – ${esc(x.label||'')}${x.surface?' · '+x.surface.toLocaleString('fr-FR')+' m² (périmètre '+x.perimetre.toLocaleString('fr-FR')+' ml)':''}${x.photos&&x.photos.length?' · '+x.photos.length+' photo(s)':''}</div>`).join('')).join(''):'<p class="muted">Aucun repère affiché.</p>';}
-$('planSvg').addEventListener('click',async e=>{if(!modePlan)return;const p=mission.plans.find(x=>x.id===planCourant);const box=$('planSvg').getBoundingClientRect();
-  const x=(e.clientX-box.left)/box.width,y=(e.clientY-box.top)/box.height;if(x<0||y<0||x>1||y>1)return;
-  if(modePlan==='ECH'){ptsZone.push([x,y]);if(ptsZone.length===2){const d=Number(String(await saisir('Étalonner l’échelle','','Distance réelle entre ces deux points, en mètres.','Ex. 12,5','decimal')||'').replace(',','.'));
-      if(d>0){const dx=(ptsZone[1][0]-ptsZone[0][0])*p.w,dy=(ptsZone[1][1]-ptsZone[0][1])*p.h;p.echelle=d/Math.hypot(dx,dy);recalcSurfaces(p);await toucherMission();toast('Échelle réglée');}
-      ptsZone=[];modePlan='';renderPlans();}else dessiner(p);return;}
-  if(CAL[modePlan].zone){ptsZone.push([x,y]);dessiner(p);$('btnZone').classList.toggle('hidden',ptsZone.length<3);return;}
-  const code=await nouveauCode(modePlan);const r={id:code,type:modePlan,planId:p.id,x,y,creeLe:now(),photos:[]};mission.reperes=mission.reperes||[];mission.reperes.push(r);await toucherMission();
-  if(modePlan==='D'){ouvrirDefaut();brouillon.repere=code;$('dLoc').value=p.toiture;sauverBrouillon();toast('Repère '+code+' placé : complétez la fiche');}
-  else if(modePlan==='S'){ouvrirSondage();brouillon.repere=code;$('sLoc').value=p.toiture;sauverBrouillon();toast('Repère '+code+' placé : complétez la fiche');}
-  else{r.label=await saisir((repPerso||CAL[modePlan].n)+' '+code+' – description',repPerso||(modePlan==='EP'?'Évacuation EP':modePlan==='EQ'?'Équipement technique':'Travaux préconisés'))||repPerso||'';await toucherMission();renderPlans();ouvrirRepere(code);}});
-async function fermerZone(){const p=mission.plans.find(x=>x.id===planCourant);const code=await nouveauCode(modePlan);
-  const r={id:code,type:modePlan,planId:p.id,pts:ptsZone,...mesures(p,ptsZone),creeLe:now(),photos:[],label:''};r.label=await saisir(CAL[modePlan].n+' '+code+' – description',modePlan==='Z'?'Zone de toiture':modePlan==='ZH'?'Zone humide':'Zone de travaux')||'';
-  mission.reperes=mission.reperes||[];mission.reperes.push(r);ptsZone=[];await toucherMission();renderPlans();toast('Zone '+code+' créée');}
-function toucheRepere(e,id){if(modePlan)return;e.stopPropagation();ouvrirRepere(id);}
-async function ouvrirRepere(id){repereCourant=id;const r=mission.reperes.find(x=>x.id===id);const it=r.itemId?await get('items',r.itemId):null;
-  const ph=[];for(const p of (it?it.photos:r.photos)||[])ph.push(`<span class="ph"><img src="${await photoURL(p)}" onclick="fermerSheet();ouvrirAnnot('${p}','plans')"><b>${await codeOf(p)}</b></span>`);
-  $('sheet').innerHTML=`<h2 style="color:${CAL[r.type].c};margin-top:0">${CAL[r.type].e} ${r.id} – ${CAL[r.type].n}</h2>
-   <p>${esc(r.label||'')}${it?'<br><b>'+esc(it.element||'')+(it.desordre?' → '+esc(it.desordre):'')+'</b><br>'+esc(it.observation||it.resultat||it.composition||''):''}</p>
-   <div class="thumbs">${ph.join('')||'<span class="muted">Aucune photo associée.</span>'}</div>
-   ${it?`<button class="big gris" style="margin-top:12px" onclick="fermerSheet();modifierItem('${it.id}')"><span class="ic">✏️</span>MODIFIER LA FICHE</button>`:`<button class="big gris" style="margin-top:12px" onclick="photoRepere()"><span class="ic">📸</span>PRENDRE UNE PHOTO</button><button class="big gris" onclick="choisirPhotos('repere')"><span class="ic">🖼️</span>DEPUIS MES PHOTOS</button>`}
-   <button class="big rouge" onclick="supprRepere('${r.id}')"><span class="ic">🗑</span>SUPPRIMER LE REPÈRE</button>
-   <button class="big marine" onclick="fermerSheet()"><span class="ic">‹</span>FERMER</button>`;$('sheet').classList.remove('hidden');}
-function fermerSheet(){$('sheet').classList.add('hidden');}
-function photoRepere(){cibleP='repere';$('fPhoto').value='';$('fPhoto').click();}
-async function supprRepere(id){if(!confirm('Supprimer le repère '+id+' ? Son numéro ne sera jamais réutilisé.'))return;const r=mission.reperes.find(x=>x.id===id);r.supprime=now();
-  await toucherMission();fermerSheet();renderPlans();toast('Repère '+id+' supprimé',async()=>{delete r.supprime;await toucherMission();renderPlans();});}
-
+/* ================= VERIP Métré : même application et même lien que dans VERIP PILOTAGE ================= */
+/* mission.metrage = [{id,nom,maj,pdf,mes:{t:{…},z:[{n,v:{…}}]}}] : copie des mesures gardée dans l'inspection, lisible sans réseau */
+const MESURES=[['net','Surface courante','m²'],['loc2','Toit de local technique','m²'],['cas2','Casquettes béton, surface','m²'],['relm2','Relevés, surface développée','m²'],['b2','Bande de 2 m en périphérie','m²'],['rel','Relevés d\'étanchéité','ml'],['joint','Joints de dilatation','ml'],['couv','Couvertines','ml'],['solin','Solins','ml'],['rive','Bandes de rive','ml'],['ourlet','Bandes à ourlet','ml'],['casml','Casquettes béton, longueur','ml'],['locml','Local technique, pourtour','ml'],['gc','Garde-corps','ml'],['can','Caniveaux','ml'],['per','Périmètre','ml'],
+ ['EP','Évacuations pluviales (EP)','u'],['TP','Trop-pleins','u'],['VT','Ventilations primaires','u'],['VMC','Sorties VMC','u'],['CR','Crosses de passage de câbles','u'],['souche','Cheminées, souches','u'],['lant','Lanterneaux d\'accès','u'],['desen','Lanterneaux de désenfumage','u'],['local','Locaux techniques','u'],['edicule','Édicules','u'],['socle','Socles, massifs techniques','u'],['PO','Potelets, ancrages','u'],['tremie','Trémies, vides','u'],['autre','Autres émergences','u']];
+let METRES=null,lecMetres=false;try{METRES=JSON.parse(localStorage.getItem('verip-metres')||'null');}catch(e){}
+const lienMetre=id=>{const u=METRES&&METRES.lien;if(!u||!mission)return '';const p=new URLSearchParams({app:'plans',insp:gidDe(mission)});if(mission.clientId)p.set('cid',mission.clientId);if(id)p.set('metre',id);return u+'?'+p+(id?'':'#'+new URLSearchParams({adr:mission.adresse||mission.site||''}));};
+/* Toitures des métrés reliés : [nom affiché, mesures] */
+function zonesMetre(){const L=(mission.metrage||[]).filter(m=>m.mes),vu={};return L.flatMap(m=>(m.mes.z||[]).map(z=>{let n=L.length>1?(m.nom||'Métré')+' – '+z.n:z.n;vu[n]=(vu[n]||0)+1;if(vu[n]>1)n+=' ('+vu[n]+')';return[n,z.v||{}];}));}
+async function lireMetres(dire){if(!mission||lecMetres)return;if(!peutEnvoyer()){if(dire)toast(localStorage.getItem('verip-code')?'Pas de réseau : les dernières mesures reçues restent affichées.':'Saisissez d\'abord le code dans « Liaison PILOTAGE ».');return;}
+  lecMetres=true;const mid=mission.id;try{const j=await appel({action:'insp.metres'});METRES={lien:j.lien,liste:j.liste,le:now()};try{localStorage.setItem('verip-metres',JSON.stringify(METRES));}catch(e){}
+    if(mission&&mission.id===mid){if(await majMetrage())toast('Mesures de VERIP Métré à jour');else if(dire)toast('Mesures à jour');}}
+  catch(e){if(dire)toast('VERIP PILOTAGE ne répond pas. Réessayez.');}finally{lecMetres=false;if(ecran==='plans')renderPlans(true);}}
+/* Les métrés ouverts depuis cette inspection se relient tout seuls ; les mesures déjà reliées sont rafraîchies */
+async function majMetrage(){if(!METRES)return false;const gid=gidDe(mission),non=mission.metrageNon||[],l=(mission.metrage||[]).slice();let ch=false;
+  for(const x of METRES.liste){const i=l.findIndex(m=>m.id===x.id);if(i<0&&!(x.insp===gid&&!non.includes(x.id)))continue;const n={id:x.id,nom:x.nom,maj:x.maj,pdf:x.pdf||'',mes:x.mes||(i>=0?l[i].mes:null)||null};if(i<0){l.push(n);ch=true;}else if(!egal(l[i],n)){l[i]=n;ch=true;}}
+  if(ch){mission.metrage=l;await toucherMission();}return ch;}
+async function relierMetre(id){mission.metrageNon=(mission.metrageNon||[]).filter(x=>x!==id);const x=METRES&&METRES.liste.find(m=>m.id===id);if(!x)return;mission.metrage=(mission.metrage||[]).filter(m=>m.id!==id).concat([{id:x.id,nom:x.nom,maj:x.maj,pdf:x.pdf||'',mes:x.mes||null}]);await toucherMission();renderPlans(true);toast('Métré relié à cette inspection');}
+async function delierMetre(id){if(!confirm('Retirer ce métré de l\'inspection ? Il reste entier dans VERIP Métré.'))return;mission.metrage=(mission.metrage||[]).filter(m=>m.id!==id);mission.metrageNon=(mission.metrageNon||[]).filter(x=>x!==id).concat([id]);await toucherMission();renderPlans(true);}
+const ACCES=['Trappe / échelle','Escalier / porte','Nacelle nécessaire','Échafaudage nécessaire','Cordiste'];
+/* Accès, hauteur et isolant : dans l'inspection ; repris des anciens métrés tant qu'ils ne sont pas saisis ici */
+function batiment(){const b=mission.bati||{},ps=(mission.plans||[]).concat(mission.plansSupprimes||[]),v=f=>{for(const p of ps){const x=f(p);if(x!=null&&x!=='')return x;}return null;};
+  return{acces:b.acces!=null?b.acces:v(p=>(p.metres||{}).acces)||'',hauteur:b.hauteur!==undefined?b.hauteur:v(p=>(p.ign||{}).hauteur),isolant:b.isolant!==undefined?b.isolant:v(p=>(p.metres||{}).isolant)};}
+const nb=v=>Number(v).toLocaleString('fr-FR');
+function tableMesures(v){return MESURES.filter(([k])=>v[k]>0&&k!=='b2').map(([k,l,u])=>`<tr><td>${l}</td><td class="n">${nb(v[k])} ${u}</td></tr>`).join('');}
+async function renderPlans(sansLire){const L=mission.metrage||[];
+  $('mtListe').innerHTML=L.length?L.map(m=>`<div class="ligne" style="margin-top:8px"><div class="des"><b>${esc(m.nom||'Métré')}</b><br><span class="muted">Modifié le ${esc(isNaN(new Date(m.maj))?m.maj:new Date(m.maj).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}))}</span></div>
+    ${m.mes?`<table class="fin">${tableMesures(m.mes.t||{})||'<tr><td>Aucune mesure pour le moment.</td></tr>'}</table>${(m.mes.z||[]).length>1?`<details><summary class="muted">Détail par toiture (${m.mes.z.length})</summary><table class="fin">${m.mes.z.map(z=>`<tr class="st"><td colspan="2">${esc(z.n)}</td></tr>${tableMesures(z.v||{})}`).join('')}</table></details>`:''}`:'<p class="warn">Ouvrez ce métré une fois dans VERIP Métré : ses mesures arriveront ici.</p>'}
+    <div class="row" style="margin-top:8px">${lienMetre(m.id)?`<a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(lienMetre(m.id))}">📐 Ouvrir et modifier</a>`:''}${/^https:/.test(m.pdf||'')?`<a class="chip" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(m.pdf)}">⬇️ Plan PDF</a>`:''}<button class="chip" onclick="delierMetre('${esc(m.id)}')">Retirer</button></div></div>`).join(''):'<p class="muted">Aucun métré relié à cette inspection.</p>';
+  const u=lienMetre();$('mtNouvT').textContent=L.length?'FAIRE UN AUTRE MÉTRÉ':'OUVRIR VERIP MÉTRÉ';if(u)$('mtNouveau').href=u;else $('mtNouveau').removeAttribute('href');
+  const mots=t=>new Set(String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().match(/[a-z]{4,}|\d+/g)||[]),A=mots((mission.adresse||'')+' '+(mission.site||'')),note=x=>[...mots(x.nom+' '+x.adr)].filter(k=>A.has(k)&&!/^(marseille|avenue|chemin|boulevard|13\d{3})$/.test(k)).length;
+  const D=((METRES&&METRES.liste)||[]).filter(x=>!L.some(m=>m.id===x.id)).map(x=>[note(x),x]).sort((a,b)=>b[0]-a[0]||String(b[1].maj).localeCompare(String(a[1].maj)));const op=l=>l.map(([,x])=>`<option value="${esc(x.id)}">${esc(x.nom||'Sans nom')} (${esc(isNaN(new Date(x.maj))?x.maj:new Date(x.maj).toLocaleDateString('fr-FR'))})</option>`).join(''),pr=D.filter(x=>x[0]>1),au=D.filter(x=>x[0]<=1);
+  $('mtChoix').innerHTML=`<option value="">${D.length?'Choisir un métré…':METRES?'Aucun autre métré enregistré':'Liste pas encore reçue'}</option>`+(pr.length?`<optgroup label="Même adresse">${op(pr)}</optgroup>`:'')+(au.length?`<optgroup label="Autres métrés">${op(au)}</optgroup>`:'');
+  $('mtInfo').textContent=lecMetres?'Lecture…':METRES&&METRES.le?'Lu le '+new Date(METRES.le).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):'';
+  if(!$('mtQ').contains(document.activeElement)||!sansLire){const b=batiment();$('mtQ').innerHTML=`<label style="margin-top:0">Accès à la toiture</label><select data-b="acces" data-liste="acces" data-v="${esc(b.acces||'')}"><option value="">— Choisir —</option>${ACCES.map(x=>`<option${x===b.acces?' selected':''}>${x}</option>`).join('')}</select><label>Hauteur du bâtiment (m)</label><input data-b="hauteur" inputmode="decimal" value="${b.hauteur==null?'':String(b.hauteur).replace('.',',')}"><label>Épaisseur d'isolant existant (mm, 0 si non isolée)</label><input data-b="isolant" inputmode="decimal" value="${b.isolant==null?'':String(b.isolant).replace('.',',')}">`;rendreAjoutables($('mtQ'));}
+  if(!sansLire){await majMetrage()&&renderPlans(true);lireMetres();}}
+$('mtNouveau').addEventListener('click',async e=>{if($('mtNouveau').hasAttribute('href')){if(!navigator.onLine){e.preventDefault();toast('VERIP Métré a besoin du réseau.');}return;}e.preventDefault();await lireMetres(true);if(lienMetre()){renderPlans(true);toast('Touchez de nouveau le bouton pour ouvrir VERIP Métré.');}});
+$('mtChoix').addEventListener('change',()=>{const v=$('mtChoix').value;if(v)relierMetre(v);});
+$('mtQ').addEventListener('change',async e=>{const k=e.target.dataset.b;if(!k||e.target.value===AJOUT)return;const v=e.target.value.trim(),n=Number(v.replace(',','.'));mission.bati=Object.assign({},mission.bati,{[k]:k==='acces'?v:v===''||isNaN(n)?null:n});await toucherMission();toast('Enregistré');});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&mission&&['plans','estim'].includes(ecran))setTimeout(()=>lireMetres(),1200);});
 /* ================= Photographies : classement, filtres, annotation ================= */
 let filtrePh='';
 async function photosMission(){return (await all('blobs')).filter(b=>b.missionId===mission.id&&b.code&&!b.supprime).sort((a,b)=>a.code.localeCompare(b.code));}
@@ -1170,17 +975,17 @@ function biblio(){const base=(window.CATALOGUE_PILOTAGE||[]).map(r=>({code:r[0],
   return base.concat(prixLib.ajouts||[]);}
 function E(){if(!mission.estim){mission.estim={type:'technique',scenarios:[{id:'A',nom:'Scénario A'}],scen:'A',lignes:[],valide:null};}return mission.estim;}
 async function majEstim(invalider=true){const e=E();if(invalider&&e.valide){e.valide=null;toast('Travaux modifiés : nouvelle validation nécessaire');}await toucherMission();renderEstim();}
-function toitures(){const t=[...new Set((mission.plans||[]).map(p=>p.toiture))];return t.length?t:['Toiture T01'];}
+function toitures(){const t=[...new Set(zonesMetre().map(z=>z[0]).concat((mission.plans||[]).map(p=>p.toiture)))];if(t.length)return t;const l=[...new Set(((mission.estim||{}).lignes||[]).map(x=>x.toiture).filter(Boolean))];return l.length?l:['Toiture T01'];}
 function toitureDe(code){const r=(mission.reperes||[]).find(x=>x.id===code);if(!r)return null;const p=(mission.plans||[]).find(x=>x.id===r.planId);return p?p.toiture:null;}
 const sansPrix=t=>String(t||'').replace(/ ?Prix à renseigner dans la bibliothèque de prix\./g,''); // ancienne mention dans les inspections déjà faites
 async function renderEstim(){if(!prixLib)await chargerPrix();menuBiblio();const e=E();
   const nomSc=x=>x.id+' – '+(x.nom.replace(/^Scénario [A-Z] ?–? ?/,'')||'Scénario '+x.id);
   chips('eScen',e.scenarios.map(nomSc),false,v=>{e.scen=v.split(' – ')[0];renderEstim();});selVal('eScen',nomSc(e.scenarios.find(x=>x.id===e.scen)));
-  const L=e.lignes.filter(l=>l.scen===e.scen);const T=toitures();const an=new Date().getFullYear();
+  const L=e.lignes.filter(l=>l.scen===e.scen);const T=[...new Set(toitures().concat(L.map(l=>l.toiture).filter(Boolean)))];const an=new Date().getFullYear();
   $('eLignesT').textContent='Préconisations du scénario '+e.scen+' ('+L.length+')';
-  {const manq=[];toitures().forEach(t=>{const M=metresDe(t);if(surfaceToiture(t)==null)manq.push(t+' : surface');if(M.nbEP==null&&!(mission.reperes||[]).some(r=>r.type==='EP'&&toitureDe(r.id)===t))manq.push(t+' : nombre d\'EP');if(!M.acces)manq.push(t+' : accès');});
+  {const manq=[];toitures().forEach(t=>{const M=metresDe(t);if(surfaceToiture(t)==null)manq.push(t+' : surface');if(M.nbEP==null&&!(mission.reperes||[]).some(r=>r.type==='EP'&&toitureDe(r.id)===t))manq.push(t+' : nombre d\'EP');});if(!batiment().acces)manq.push('accès à la toiture');
    const id='eManq';let el=$(id);if(!el){el=document.createElement('div');el.id=id;$('eLignes').before(el);}
-   el.innerHTML=manq.length?`<div class="warn"><b>Informations à compléter pour les quantités :</b> ${manq.map(esc).join(' · ')}<br><button class="chip" style="margin-top:6px" onclick="go('plans')">📐 Compléter les métrés</button></div>`:'';}
+   el.innerHTML=manq.length?`<div class="warn"><b>Informations à compléter pour les quantités :</b> ${manq.map(esc).join(' · ')}<br><button class="chip" style="margin-top:6px" onclick="go('plans')">📐 Compléter le métré</button></div>`:'';}
   $('eLignes').innerHTML=L.length?L.slice().sort((a,b)=>CATS.findIndex(c=>c[0]===a.cat)-CATS.findIndex(c=>c[0]===b.cat)).map(l=>`<div class="ligne cat-${l.cat}" data-id="${l.id}"><div class="des"><b>${esc(l.code||'Libre')}</b>${l.repere?' · repère <b>'+l.repere+'</b>':''} – ${esc(l.designation)}</div>
     <div class="row"><div><label>Quantité</label><input data-k="qte" inputmode="decimal" value="${l.qte??''}">${optMetres(l)}</div><div><label>Unité</label><select data-k="unite" data-liste="unites" data-v="${esc(l.unite||'')}">${LP('unites',UNITES).map(u=>`<option${u===l.unite?' selected':''}>${u}</option>`).join('')}</select></div></div>
     <div class="row"><div><label>Toiture</label><select data-k="toiture">${T.map(t=>`<option${t===l.toiture?' selected':''}>${esc(t)}</option>`).join('')}</select></div>
@@ -1223,18 +1028,20 @@ function refectionRev(){const k=cleRev(mission.revetement);const prot=mission.pr
 const REFECTION={'Gravillons':['P04.1.01','P04.1.02','P04.1.03','P04.2.01','P04.2.02','P04.2.03','P04.2.04','P04.2.05','P04.2.11','P04.2.13'],
  'Dalles sur plots':['P03.1.01','P03.1.02','P03.1.03','P03.2.01','P03.2.02','P03.2.03','P03.2.04','P03.2.05','P03.2.07','P03.2.12'],
  'Autoprotégée':['P07.01','P07.02','P07.09','P07.10','P07.11','P07.13','P07.15','P07.17']};
-function surfaceToiture(t){const p=(mission.plans||[]).find(x=>x.toiture===t);if(p&&p.metres&&p.metres.surfaceSaisie)return p.metres.surfaceSaisie;if(!p||!p.echelle)return null;
+const zoneDe=t=>{const z=zonesMetre().find(x=>x[0]===t);return z&&z[1];};
+function surfaceToiture(t){const zm=zoneDe(t);if(zm)return zm.net!=null?zm.net:null;const p=(mission.plans||[]).find(x=>x.toiture===t);if(p&&p.metres&&p.metres.surfaceSaisie)return p.metres.surfaceSaisie;if(!p||!p.echelle)return null;
   const z=(mission.reperes||[]).filter(r=>r.planId===p.id&&r.type==='Z'&&!r.supprime);return z.length?Math.round(z.reduce((a,r)=>a+(r.surface||0),0)*10)/10:null;}
-function perimetreToiture(t){const p=(mission.plans||[]).find(x=>x.toiture===t);if(p&&p.metres&&p.metres.perimetreSaisi)return p.metres.perimetreSaisi;if(!p||!p.echelle)return null;
+function perimetreToiture(t){const zm=zoneDe(t);if(zm)return zm.per!=null?zm.per:null;const p=(mission.plans||[]).find(x=>x.toiture===t);if(p&&p.metres&&p.metres.perimetreSaisi)return p.metres.perimetreSaisi;if(!p||!p.echelle)return null;
   const z=(mission.reperes||[]).filter(r=>r.planId===p.id&&r.type==='Z'&&!r.supprime);return z.length?Math.round(z.reduce((a,r)=>a+(r.perimetre||0),0)*10)/10:null;}
 /* Liste des métrés de la toiture utilisables comme quantité d'une ligne */
-function metresToiture(t){const M=metresDe(t),S=surfaceToiture(t),P=perimetreToiture(t);const r=[];
+function metresToiture(t){const zm=zoneDe(t);if(zm)return MESURES.filter(([k])=>zm[k]>0).map(([k,l,u])=>[l,zm[k],u]);const M=metresDe(t),S=surfaceToiture(t),P=perimetreToiture(t);const r=[];
   if(S!=null)r.push(['Surface de toiture',S,'m²']);if(P!=null)r.push(['Périmètre',P,'ml']);
   [['nbEP','Évacuations EP','u'],['nbTP','Trop-pleins','u'],['nbEmerg','Émergences','u'],['joint','Joint de dilatation','ml'],['protectionSurf','Protection à déposer','m²'],['couvertine','Couvertine','ml'],['lanterneaux','Lanterneaux / exutoires','u']].forEach(([k,l,u])=>{if(M[k]!=null&&M[k]!=='')r.push([l,M[k],u]);});
-  (PERSO.metres||[]).forEach(d=>{const v=M['mp:'+d];const u=uniteMetre(d);if(u&&v!=null&&v!==''&&!isNaN(v))r.push([d.replace(/\s*\([^()]*\)\s*$/,''),Number(v),u]);});return r;}
+  return r;}
 function optMetres(l){const r=metresToiture(l.toiture);if(!r.length)return '';
   return `<select data-k="qteMetre" style="margin-top:6px;font-size:14px"><option value="">📐 Reprendre un métré…</option>${r.map(([n,v,u])=>`<option value="${v}">${esc(n)} : ${Number(v).toLocaleString('fr-FR')} ${esc(u)}${u!==l.unite?' ⚠️ unité différente':''}</option>`).join('')}</select>`;}
-function metresDe(t){const p=(mission.plans||[]).find(x=>x.toiture===t);return (p&&p.metres)||{};}
+function metresDe(t){const b=batiment(),v=zoneDe(t);if(v)return{acces:b.acces,isolant:b.isolant,nbEP:v.EP||0,nbTP:v.TP||0,joint:v.joint||0,couvertine:v.couv||0,lanterneaux:(v.lant||0)+(v.desen||0)};
+  const p=(mission.plans||[]).find(x=>x.toiture===t);return Object.assign({},p&&p.metres,{acces:b.acces});}
 async function scenariosAuto(){const e=E();const prot=mission.protection||'';const rv=refectionRev();const cle=rv?'rev':Object.keys(REFECTION).find(k=>prot.includes(k)||(k==='Autoprotégée'&&/Autoprot|Sans/.test(prot)));
   if(!e.lignes.some(l=>l.scen==='A')){toast('Proposez d\'abord les préconisations (scénario A).');return;}
   e.scenarios[0].nom='Réparations ciblées (partielles)';
@@ -1245,7 +1052,7 @@ async function scenariosAuto(){const e=E();const prot=mission.protection||'';con
     for(const code of (cle==='rev'?rv:REFECTION[cle])){const x=biblio().find(y=>y.code===code);if(!x)continue;const M=metresDe(t);const nbEP=(mission.reperes||[]).filter(r=>r.type==='EP'&&!r.supprime&&toitureDe(r.id)===t).length||M.nbEP||0;
       const q=/trop plein/i.test(x.des)?(M.nbTP||null):/évacuation/i.test(x.des)&&x.unite==='u'?(nbEP||null):/gravillons|dalles/i.test(x.des)&&x.unite==='m²'?(M.protectionSurf||S):x.unite==='m²'?S:x.unite==='ml'?P:x.unite==='ens'?1:null;
       e.lignes.push(Object.assign(nouvelleLigne({code,designation:x.des,unite:x.unite,qte:q,toiture:t,cat:'recommande',nature:'Définitive',etendue:'Complète',
-        raison:`Réfection complète adaptée au revêtement « ${mission.revetement||'non précisé'} » sous protection « ${prot} » : elle traite durablement l'ensemble des désordres relevés au lieu de réparations successives.`+(q==null&&x.unite!=='u'?' Quantité à mesurer (étalonnez le plan et dessinez la zone de toiture).':'')}),{scen:b.id}));}}
+        raison:`Réfection complète adaptée au revêtement « ${mission.revetement||'non précisé'} » sous protection « ${prot} » : elle traite durablement l'ensemble des désordres relevés au lieu de réparations successives.`+(q==null&&x.unite!=='u'?' Quantité à mesurer (faites le métré dans VERIP Métré).':'')}),{scen:b.id}));}}
   e.scen=b.id;await majEstim();toast('Scénario '+b.id+' créé : comparez-le au scénario A.');}
 $('eRech').addEventListener('input',()=>{const q=$('eRech').value.trim().toLowerCase();if(q.length<2){$('eRes').innerHTML='';return;}
   const r=biblio().filter(x=>(x.code+' '+x.des+' '+x.poste+' '+x.sous).toLowerCase().includes(q)).slice(0,12);
@@ -1297,7 +1104,7 @@ async function proposerLignes(){const e=E();const its=(await itemsOf(mission.id)
   const prot=Object.keys(PROT_LIGNES).find(k=>(mission.protection||'').includes(k));
   if(prot)for(const t of touchees){for(const [code,why] of PROT_LIGNES[prot]){if(e.lignes.some(l=>l.scen===e.scen&&l.toiture===t&&l.code===code))continue;const x=biblio().find(b=>b.code===code);
     e.lignes.push(nouvelleLigne({code,designation:x.des,unite:x.unite,qte:null,toiture:t,cat:'prioritaire',annee:an,raison:'Intervention compatible avec la protection en place : '+why+'. Quantité = surface d\'intervention.'}));n++;}}
-  for(const t of toitures()){const M=metresDe(t),P=perimetreToiture(t),pl=(mission.plans||[]).find(x=>x.toiture===t),g=(pl&&pl.ign)||{};
+  for(const t of toitures()){const M=metresDe(t),P=perimetreToiture(t),pl=(mission.plans||[]).find(x=>x.toiture===t),g=pl&&pl.ign?pl.ign:{hauteur:batiment().hauteur};
     if(touchees.has(t)&&!e.lignes.some(l=>l.scen===e.scen&&l.toiture===t&&l.code==='P01.01')){const x=biblio().find(b=>b.code==='P01.01');e.lignes.push(nouvelleLigne({code:'P01.01',designation:x.des,unite:x.unite,qte:1,toiture:t,cat:'prioritaire',annee:an,raison:'Installation de chantier et protections nécessaires à toute intervention.'}));n++;}
     if(touchees.has(t)&&(g.hauteur>3||/Nacelle|Échafaudage/.test(M.acces||''))&&!e.lignes.some(l=>l.scen===e.scen&&l.toiture===t&&l.code==='P01.02')){const x=biblio().find(b=>b.code==='P01.02');
       e.lignes.push(nouvelleLigne({code:'P01.02',designation:x.des,unite:x.unite,qte:P,toiture:t,cat:'prioritaire',annee:an,raison:`Travail en hauteur (bâtiment de ${g.hauteur??'?'} m) : protection collective obligatoire en périphérie de la toiture${P?' sur '+P+' ml':''}.`}));n++;}
@@ -1317,9 +1124,11 @@ async function validerEstim(){const e=E();const L=e.lignes;if(!L.length){toast('
   if(!confirm('Je confirme avoir vérifié les travaux préconisés et leurs quantités.'))return;
   e.valide={par:'Rachid BELLIL',le:now()};await majEstim(false);toast('Travaux validés');}
 /* ================= Guide : prochaine étape (une seule chose à faire à la fois) ================= */
-async function prochaineEtape(){const its=(await itemsOf(mission.id)).filter(i=>!i.supprime);const ph=await photosMission();const ps=mission.plans||[];const e=mission.estim;
-  if(!ps.length)return[1,'Choisir la toiture sur la vue aérienne','La photo aérienne de l\'adresse s\'ouvre : touchez la bonne toiture.',"go('plans')"];
-  if(!ps.every(p=>p.metres&&p.metres.acces))return[2,'Compléter les métrés','Répondez aux quelques questions (accès, évacuations…).',"go('plans').then(()=>setTimeout(()=>$('metresCard').scrollIntoView({behavior:'smooth'}),300))"];
+/* métré relié avec ses mesures, ou anciens métrés d'une inspection déjà faite */
+const metreFait=()=>zonesMetre().length>0||(mission.plans||[]).some(p=>p.metres&&p.metres.acces);
+async function prochaineEtape(){const its=(await itemsOf(mission.id)).filter(i=>!i.supprime);const ph=await photosMission();const mt=metreFait();const e=mission.estim;
+  if(!mt)return[1,'Faire le métré','Ouvrez VERIP Métré : la vue aérienne de l\'adresse s\'affiche, mesurez la toiture.',"go('plans')"];
+  if(!batiment().acces)return[2,'Indiquer l\'accès à la toiture','Trappe, escalier, nacelle : une seule réponse à donner.',"go('plans').then(()=>setTimeout(()=>$('mtQ').scrollIntoView({behavior:'smooth',block:'center'}),300))"];
   if(!its.some(i=>i.type!=='photo'))return[3,'Signaler les défauts','Touchez « Signaler un défaut » pour chaque problème trouvé sur la toiture.',"ouvrirDefaut()"];
   if(!ph.length)return[4,'Ajouter des photos','Prenez ou choisissez des photos des défauts.',"go('photos')"];
   if(!e||!e.lignes.length)return[5,'Préparer les travaux','L\'application propose les travaux à partir de vos constats.',"go('estim')"];
@@ -1329,18 +1138,16 @@ async function afficherGuide(el){const [n,t,d,a]=await prochaineEtape();$(el).in
 
 /* ================= Étapes du rapport, contrôles et modifications ================= */
 async function renderRapport(){afficherGuide('guideR');$('titre').textContent=numDe(mission);const its=(await itemsOf(mission.id)).filter(i=>!i.supprime);const ph=await photosMission();
-  const D=its.filter(i=>i.type==='defaut'),S=its.filter(i=>i.type==='sondage'),O=its.filter(i=>i.type==='observation');const e=mission.estim;const ps=mission.plans||[];
-  const metOk=ps.length&&ps.every(p=>p.metres&&p.metres.acces);
+  const D=its.filter(i=>i.type==='defaut'),S=its.filter(i=>i.type==='sondage'),O=its.filter(i=>i.type==='observation');const e=mission.estim;const metOk=metreFait(),nz=zonesMetre().length;
   const et=[['Informations de la mission',[mission.client,mission.site,mission.adresse,mission.revetement].filter(Boolean).join(' · ')||'à compléter',!!(mission.client&&mission.site&&mission.adresse&&mission.revetement),'infos'],
-    ['Plans, vue aérienne et repères',ps.length?ps.length+' plan(s), '+(mission.reperes||[]).filter(r=>!r.supprime).length+' repère(s)':'aucun plan',ps.length>0,'plans'],
-    ['Métrés des toitures',metOk?'complétés':'à compléter',!!metOk,'plans'],
+    ['Métré des toitures',nz?nz+' toiture(s) mesurée(s) dans VERIP Métré':metOk?'complété':'à faire dans VERIP Métré',metOk,'plans'],
     ['Constats : défauts, sondages, observations',D.length+' défaut(s), '+S.length+' sondage(s), '+O.length+' observation(s)',its.length>0,'inspection'],
     ['Photographies',ph.length+' photo(s), '+ph.filter(p=>p.legende).length+' légendée(s)',ph.length>0,'photos'],
     ['Travaux préconisés',e&&e.lignes.length?e.lignes.length+' poste(s) – '+(e.valide?'validées':'non validées'):'à faire',!!(e&&e.valide),'estim']];
   $('etapes').innerHTML=et.map(([t,d,ok,dest],i)=>`<div class="etape"><div class="n">${i+1}</div><div class="t"><b>${ok?'✅':'⚠️'} ${t}</b><br><span class="muted">${esc(d)}</span></div><button class="chip" onclick="go('${dest}')">Aller ›</button></div>`).join('');
   const pb=[];D.forEach(i=>{if(!(i.photos||[]).length)pb.push([`${i.code} : aucune photo`,`modifierItem('${i.id}')`]);if(!i.localisation&&!i.repere)pb.push([`${i.code} : pas de localisation`,`modifierItem('${i.id}')`]);if(!i.gravite)pb.push([`${i.code} : gravité non indiquée`,`modifierItem('${i.id}')`]);});
   S.forEach(i=>{if(!(i.photos||[]).length)pb.push([`${i.code} : sondage sans photo`,`modifierItem('${i.id}')`]);if(!i.composition)pb.push([`${i.code} : composition non relevée`,`modifierItem('${i.id}')`]);});
-  if(!mission.revetement)pb.push(['Revêtement d\'étanchéité non indiqué (PVC, TPO, EPDM, bitume…)',"go('infos')"]);if(!ps.length)pb.push(['Aucun plan de toiture',"go('plans')"]);ps.forEach(p=>{if(!(p.metres&&p.metres.acces))pb.push([`${p.toiture} : métrés à compléter`,`planCourant='${p.id}';go('plans')`]);});
+  if(!mission.revetement)pb.push(['Revêtement d\'étanchéité non indiqué (PVC, TPO, EPDM, bitume…)',"go('infos')"]);if(!metOk)pb.push(['Métré à faire dans VERIP Métré',"go('plans')"]);if(!batiment().acces)pb.push(['Accès à la toiture non indiqué',"go('plans')"]);
   if(e&&e.lignes.length&&!e.valide)pb.push(['Préconisations à valider',"go('estim')"]);
   $('controles').innerHTML=pb.length?pb.map(([t,a])=>`<div class="etape"><div class="t">🟠 ${esc(t)}</div><button class="chip" onclick="${a}">Corriger ›</button></div>`).join(''):'<div class="ok">✅ Aucun point bloquant.</div>';
   $('btnRouvrir').classList.toggle('hidden',mission.statut==='En cours');}
