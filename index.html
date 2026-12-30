@@ -118,7 +118,7 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
     <p class="muted" id="liaisonInfo"></p>
   </details>
 
-  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.22</footer>
+  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.23</footer>
 </section>
 
 <!-- ============ NOUVELLE ============ -->
@@ -843,6 +843,8 @@ async function supprimer(id){if(!confirm('Supprimer cette saisie ? Elle restera 
 
 /* ================= VERIP Métré : même application et même lien que dans VERIP PILOTAGE ================= */
 /* mission.metrage = [{id,nom,maj,pdf,mes:{t:{…},z:[{n,v:{…}}]}}] : copie des mesures gardée dans l'inspection, lisible sans réseau */
+/* Mesures à afficher : [clé, libellé, quantité, unité]. v.un = unités choisies dans VERIP Métré (ex. souches en ml) */
+const mesuresDe=v=>MESURES.map(([k,l,u])=>{const x=(v.un||{})[k];return x?[k,l,x[1],x[0]]:[k,l,v[k],u];}).filter(x=>x[2]>0);
 const MESURES=[['net','Surface courante','m²'],['loc2','Toit de local technique','m²'],['cas2','Casquettes béton, surface','m²'],['relm2','Relevés, surface développée','m²'],['b2','Bande de 2 m en périphérie','m²'],['rel','Relevés d\'étanchéité','ml'],['joint','Joints de dilatation','ml'],['couv','Couvertines','ml'],['solin','Solins','ml'],['rive','Bandes de rive','ml'],['ourlet','Bandes à ourlet','ml'],['casml','Casquettes béton, longueur','ml'],['locml','Local technique, pourtour','ml'],['gc','Garde-corps','ml'],['can','Caniveaux','ml'],['per','Périmètre','ml'],
  ['EP','Évacuations pluviales (EP)','u'],['TP','Trop-pleins','u'],['VT','Ventilations primaires','u'],['VMC','Sorties VMC','u'],['CR','Crosses de passage de câbles','u'],['souche','Cheminées, souches','u'],['lant','Lanterneaux d\'accès','u'],['desen','Lanterneaux de désenfumage','u'],['local','Locaux techniques','u'],['edicule','Édicules','u'],['socle','Socles, massifs techniques','u'],['PO','Potelets, ancrages','u'],['tremie','Trémies, vides','u'],['autre','Autres émergences','u']];
 let METRES=null,lecMetres=false;try{METRES=JSON.parse(localStorage.getItem('verip-metres')||'null');}catch(e){}
@@ -864,7 +866,7 @@ const ACCES=['Trappe / échelle','Escalier / porte','Nacelle nécessaire','Écha
 function batiment(){const b=mission.bati||{},ps=(mission.plans||[]).concat(mission.plansSupprimes||[]),v=f=>{for(const p of ps){const x=f(p);if(x!=null&&x!=='')return x;}return null;};
   return{acces:b.acces!=null?b.acces:v(p=>(p.metres||{}).acces)||'',hauteur:b.hauteur!==undefined?b.hauteur:v(p=>(p.ign||{}).hauteur),isolant:b.isolant!==undefined?b.isolant:v(p=>(p.metres||{}).isolant)};}
 const nb=v=>Number(v).toLocaleString('fr-FR');
-function tableMesures(v){return MESURES.filter(([k])=>v[k]>0&&k!=='b2').map(([k,l,u])=>`<tr><td>${l}</td><td class="n">${nb(v[k])} ${u}</td></tr>`).join('');}
+function tableMesures(v){return mesuresDe(v).filter(([k])=>k!=='b2').map(([k,l,q,u])=>`<tr><td>${l}</td><td class="n">${nb(q)} ${u}</td></tr>`).join('');}
 async function renderPlans(sansLire){const L=mission.metrage||[];
   $('mtListe').innerHTML=L.length?L.map(m=>`<div class="ligne" style="margin-top:8px"><div class="des"><b>${esc(m.nom||'Métré')}</b><br><span class="muted">Modifié le ${esc(isNaN(new Date(m.maj))?m.maj:new Date(m.maj).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}))}</span></div>
     ${m.mes?`<table class="fin">${tableMesures(m.mes.t||{})||'<tr><td>Aucune mesure pour le moment.</td></tr>'}</table>${(m.mes.z||[]).length>1?`<details><summary class="muted">Détail par toiture (${m.mes.z.length})</summary><table class="fin">${m.mes.z.map(z=>`<tr class="st"><td colspan="2">${esc(z.n)}</td></tr>${tableMesures(z.v||{})}`).join('')}</table></details>`:''}`:'<p class="warn">Ouvrez ce métré une fois dans VERIP Métré : ses mesures arriveront ici.</p>'}
@@ -1045,7 +1047,7 @@ function surfaceToiture(t){const zm=zoneDe(t);if(zm)return zm.net!=null?zm.net:n
 function perimetreToiture(t){const zm=zoneDe(t);if(zm)return zm.per!=null?zm.per:null;const p=(mission.plans||[]).find(x=>x.toiture===t);if(p&&p.metres&&p.metres.perimetreSaisi)return p.metres.perimetreSaisi;if(!p||!p.echelle)return null;
   const z=(mission.reperes||[]).filter(r=>r.planId===p.id&&r.type==='Z'&&!r.supprime);return z.length?Math.round(z.reduce((a,r)=>a+(r.perimetre||0),0)*10)/10:null;}
 /* Liste des métrés de la toiture utilisables comme quantité d'une ligne */
-function metresToiture(t){const zm=zoneDe(t);if(zm)return MESURES.filter(([k])=>zm[k]>0).map(([k,l,u])=>[l,zm[k],u]);const M=metresDe(t),S=surfaceToiture(t),P=perimetreToiture(t);const r=[];
+function metresToiture(t){const zm=zoneDe(t);if(zm)return mesuresDe(zm).map(([k,l,q,u])=>[l,q,u]);const M=metresDe(t),S=surfaceToiture(t),P=perimetreToiture(t);const r=[];
   if(S!=null)r.push(['Surface de toiture',S,'m²']);if(P!=null)r.push(['Périmètre',P,'ml']);
   [['nbEP','Évacuations EP','u'],['nbTP','Trop-pleins','u'],['nbEmerg','Émergences','u'],['joint','Joint de dilatation','ml'],['protectionSurf','Protection à déposer','m²'],['couvertine','Couvertine','ml'],['lanterneaux','Lanterneaux / exutoires','u']].forEach(([k,l,u])=>{if(M[k]!=null&&M[k]!=='')r.push([l,M[k],u]);});
   return r;}
@@ -1219,7 +1221,7 @@ async function donneesRapport(){const its=await itemsRap(),a=textesAuto(its),t=k
   const Z=zonesMetre(),noms=Z.length?Z:toitures().map(n=>[n,null]);
   const libres=its.filter(i=>i.type==='photo').sort(tri).flatMap(i=>pp(i.photos));const O=its.filter(i=>i.type==='observation').sort(tri);
   return{num:numDe(mission),client:t('client'),clientAdresse:t('clientAdresse'),clientType:mission.typeClient||(ADR[mission.clientId]||{}).type||'',site:t('site'),adresse:t('adresse'),date:t('date'),inspecteur:'Rachid BELLIL',
-    toitures:noms.map(([n,v])=>({titre:/toiture|terrasse|zone|b[âa]t/i.test(n)?n:'Toiture '+n,court:n,description:desc,metres:v?MESURES.filter(([k])=>v[k]>0&&!['b2','relm2'].includes(k)).map(([k,l,u])=>[l,nb(v[k])+(u==='u'?'':' '+u)]):[]})),
+    toitures:noms.map(([n,v])=>({titre:/toiture|terrasse|zone|b[âa]t/i.test(n)?n:'Toiture '+n,court:n,description:desc,metres:v?mesuresDe(v).filter(([k])=>!['b2','relm2'].includes(k)).map(([k,l,q,u])=>[l,nb(q)+(u==='u'?'':' '+u)]):[]})),
     synthese:li('synthese'),objet:t('objet'),mission:[['Type de toiture',mission.type],["Revêtement d'étanchéité",mission.revetement],['Protection',mission.protection],['Accès',b.acces],b.hauteur&&['Hauteur du bâtiment',nb(b.hauteur)+' m'],b.isolant!=null&&b.isolant!==''&&["Épaisseur d'isolant",Number(b.isolant)?nb(b.isolant)+' mm':'non isolée'],['Contrôles réalisés',t('controles')]].filter(Boolean),
     defauts:its.filter(i=>i.type==='defaut').sort(tri).map(d=>({code:d.code||'',element:d.element||'',desordre:d.desordre||'',localisation:d.localisation||'',quantite:d.quantite?d.quantite+' '+(d.unite||''):'',gravite:d.gravite||'',observation:d.observation||'',preconisation:d.preconisation||'',photos:pp(d.photos)})),
     sondages:its.filter(i=>i.type==='sondage').sort(tri).map(x=>({code:x.code||'',localisation:x.localisation||'',composition:x.composition||'',resultat:x.resultat||'',humidite:x.humidite||'',photos:pp(x.photos)})),
