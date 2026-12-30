@@ -118,7 +118,7 @@ footer{text-align:center;font-size:12px;color:#7a8394;margin-top:20px}
     <p class="muted" id="liaisonInfo"></p>
   </details>
 
-  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.23</footer>
+  <footer>VERIP ETANCHEITE – 20, Traverse de la Montre 13011 Marseille – 04 96 17 60 32<br>Version de test hors connexion v3.24</footer>
 </section>
 
 <!-- ============ NOUVELLE ============ -->
@@ -844,7 +844,7 @@ async function supprimer(id){if(!confirm('Supprimer cette saisie ? Elle restera 
 /* ================= VERIP Métré : même application et même lien que dans VERIP PILOTAGE ================= */
 /* mission.metrage = [{id,nom,maj,pdf,mes:{t:{…},z:[{n,v:{…}}]}}] : copie des mesures gardée dans l'inspection, lisible sans réseau */
 /* Mesures à afficher : [clé, libellé, quantité, unité]. v.un = unités choisies dans VERIP Métré (ex. souches en ml) */
-const mesuresDe=v=>MESURES.map(([k,l,u])=>{const x=(v.un||{})[k];return x?[k,l,x[1],x[0]]:[k,l,v[k],u];}).filter(x=>x[2]>0);
+const mesuresDe=v=>MESURES.map(([k,l,u])=>{const x=(v.un||{})[k];return x?[k,l,x[1],x[0]]:[k,l,v[k],u];}).filter(x=>x[2]>0).concat((v.plus||[]).map(([t,u,q])=>['plus',t,q,u]));
 const MESURES=[['net','Surface courante','m²'],['loc2','Toit de local technique','m²'],['cas2','Casquettes béton, surface','m²'],['relm2','Relevés, surface développée','m²'],['b2','Bande de 2 m en périphérie','m²'],['rel','Relevés d\'étanchéité','ml'],['joint','Joints de dilatation','ml'],['couv','Couvertines','ml'],['solin','Solins','ml'],['rive','Bandes de rive','ml'],['ourlet','Bandes à ourlet','ml'],['casml','Casquettes béton, longueur','ml'],['locml','Local technique, pourtour','ml'],['gc','Garde-corps','ml'],['can','Caniveaux','ml'],['per','Périmètre','ml'],
  ['EP','Évacuations pluviales (EP)','u'],['TP','Trop-pleins','u'],['VT','Ventilations primaires','u'],['VMC','Sorties VMC','u'],['CR','Crosses de passage de câbles','u'],['souche','Cheminées, souches','u'],['lant','Lanterneaux d\'accès','u'],['desen','Lanterneaux de désenfumage','u'],['local','Locaux techniques','u'],['edicule','Édicules','u'],['socle','Socles, massifs techniques','u'],['PO','Potelets, ancrages','u'],['tremie','Trémies, vides','u'],['autre','Autres émergences','u']];
 let METRES=null,lecMetres=false;try{METRES=JSON.parse(localStorage.getItem('verip-metres')||'null');}catch(e){}
